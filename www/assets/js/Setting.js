@@ -32,6 +32,11 @@ export class Setting {
             'KeyS': Action.MOVE_BACK,
             'KeyD': Action.MOVE_RIGHT,
             'KeyE': Action.USE,
+            'KeyP': Action.ALARM_ABILITY,
+            'KeyU': Action.UNLOAD_AMMO,
+            'KeyO': Action.DROP_ONE_ROUND,
+            'KeyL': Action.DROP_FIVE_ROUNDS,
+            'KeyK': Action.TEAM_VOICE,
             'Space': Action.JUMP,
             'ControlLeft': Action.CROUCH,
             'ControlRight': Action.CROUCH,
@@ -45,7 +50,7 @@ export class Setting {
             'KeyX': Action.EQUIP_SMOKE,
             'KeyC': Action.EQUIP_HE,
             'KeyN': Action.EQUIP_DECOY,
-            'KeyV': Action.EQUIP_KNIFE,
+            'KeyV': Action.ALARM_HORDE,
             'KeyT': Action.DROP_BOMB,
             'KeyH': Action.SWITCH_HANDS,
             'KeyJ': Action.JUMP_THROW,
@@ -54,6 +59,7 @@ export class Setting {
             'Digit3': Action.EQUIP_KNIFE,
             'Digit4': Action.EQUIP_BOMB,
             'Digit5': Action.EQUIP_BOMB,
+            'Digit6': Action.EQUIP_TASER,
             'KeyB': Action.BUY_MENU,
             'Tab': Action.SCORE_BOARD,
             'Backquote': Action.GAME_MENU,
@@ -80,7 +86,31 @@ export class Setting {
     }
 
     loadSettings(json) {
-        this.#setting = JSON.parse(json)
+        const settings = JSON.parse(json)
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+            throw new Error('Settings must be a JSON object')
+        }
+        for (const name of ['base', 'bind']) {
+            const value = settings[name]
+            if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) {
+                throw new Error('Settings section ' + name + ' must be an object')
+            }
+        }
+        const bind = settings.bind
+            ? {KeyP: Action.ALARM_ABILITY, KeyK: Action.TEAM_VOICE, Digit6: Action.EQUIP_TASER, ...settings.bind}
+            : this.#setting.bind
+        if (!Object.values(bind).includes(Action.ALARM_HORDE) &&
+            (bind.KeyV === undefined || bind.KeyV === Action.EQUIP_KNIFE)) {
+            bind.KeyV = Action.ALARM_HORDE
+        }
+        for (const key of ['KeyU', 'KeyO', 'KeyL']) {
+            const action = this.#setting.bind[key]
+            if (action && bind[key] === undefined && !Object.values(bind).includes(action)) bind[key] = action
+        }
+        this.#setting = {
+            base: {...this.#setting.base, ...settings.base},
+            bind,
+        }
     }
 
     getSetting() {

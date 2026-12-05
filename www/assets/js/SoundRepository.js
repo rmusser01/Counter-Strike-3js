@@ -1,5 +1,16 @@
 import {InventorySlot, SoundType, ItemId, GrenadeSlots} from "./Enums.js";
 import {Utils} from "./Utils.js";
+import {getWeaponById} from './WeaponCatalog.js'
+
+const SHOT_BY_FAMILY = {
+    pistol: '387480__cosmicembers__dart-thud-2.wav',
+    smg: 'compact-smg-shot.wav',
+    shotgun: 'pump-shotgun-shot.wav',
+    machinegun: '151077__vabadus__m16a2-with-m203-fires-a-m406-he-round.wav',
+    rifle: '513421__pomeroyjoshua__anu-clap-09.wav',
+    sniper: '371574__matrixxx__rifle-gun-tikka-t3-tactical-shot-04.wav',
+    stun: '536422__rudmer-rotteveel__setting-electronic-timer-1-beep.wav',
+}
 
 export class SoundRepository {
     #alwaysInHeadTypes = [
@@ -55,10 +66,12 @@ export class SoundRepository {
         }
 
         if (type === SoundType.ITEM_RELOAD) {
+            if (getWeaponById(item.id)?.family === 'shotgun') {
+                return '621155__ktfreesound__reload-escopeta-m7.wav'
+            }
             if (item.slot === InventorySlot.SLOT_SECONDARY) {
                 return '618047__mono832__reload.mp3'
             }
-            // shotgun 621155__ktfreesound__reload-escopeta-m7.wav
             return '15545__lagthenoggin__reload.mp3'
         }
 
@@ -154,15 +167,18 @@ export class SoundRepository {
     }
 
     getItemAttackSound(item) {
-        if (item.id === ItemId.RifleAWP) {
-            return '371574__matrixxx__rifle-gun-tikka-t3-tactical-shot-04.wav'
+        const weapon = getWeaponById(item.id)
+        if (weapon) {
+            if (weapon.model === 'suppressed') return SHOT_BY_FAMILY.pistol
+            if (weapon.family === 'pistol' && (weapon.model === 'long' || weapon.model === 'revolver')) return SHOT_BY_FAMILY.shotgun
+            return SHOT_BY_FAMILY[weapon.family]
         }
 
         if (item.slot === InventorySlot.SLOT_SECONDARY) {
-            return '387480__cosmicembers__dart-thud-2.wav'
+            return SHOT_BY_FAMILY.pistol
         }
         if (item.slot === InventorySlot.SLOT_PRIMARY) {
-            return '513421__pomeroyjoshua__anu-clap-09.wav'
+            return SHOT_BY_FAMILY.rifle
         }
         if (item.slot === InventorySlot.SLOT_KNIFE) {
             return '240788__f4ngy__knife-hitting-wood.wav'

@@ -4,11 +4,15 @@ import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {ItemId} from "./Enums.js";
 import {Utils} from "./Utils.js";
+import {createLayoutScene, indexStaticMapMesh} from './MapLayout.js'
+import {getWeaponById} from './WeaponCatalog.js'
+import {createWeaponModel} from './WeaponModels.js'
 
 export class ModelRepository {
     #gltfLoader
     #textureLoader
     #models = {}
+    #weaponArms = {}
     #meshes = {}
     #materials = {
         caps: {},
@@ -33,8 +37,10 @@ export class ModelRepository {
         return this.#textureLoader.loadAsync(url)
     }
 
-    #loadMap(mapName) {
-        return this.#loadModel(`./resources/map/${mapName}.glb`).then((model) => {
+    async #loadMap(map) {
+        if (map.layout) return createLayoutScene(map.layout)
+
+        return this.#loadModel(`./resources/map/${map.name}.glb`).then((model) => {
             model.scene.matrixAutoUpdate = false
             model.scene.matrixWorldAutoUpdate = false
             model.scene.traverse(function (object) {
@@ -47,6 +53,7 @@ export class ModelRepository {
                     object.matrixAutoUpdate = false
                     object.matrixWorldAutoUpdate = false
                     object.layers.enable(Utils.LAYER_WORLD)
+                    indexStaticMapMesh(object)
                 }
             })
 
@@ -69,15 +76,6 @@ export class ModelRepository {
         })
     }
 
-    getBomb() {
-        const bomb = this.#models[ItemId.Bomb]
-        bomb.children.forEach((root) => root.visible = false)
-        bomb.getObjectByName('item').visible = true
-        bomb.rotation.set(0, 0, 0)
-        bomb.position.setScalar(0)
-        return bomb
-    }
-
     getPlayer(colorIndex, isOpponent) {
         const clone = SkeletonUtils.clone(this.#models.player)
         const player = clone.getObjectByName('player')
@@ -90,13 +88,69 @@ export class ModelRepository {
         }
         headWear.material = this.#materials.caps[colorIndex]
 
+        this.updatePlayerOutfit(player, isOpponent)
+        return player
+    }
+
+    updatePlayerOutfit(player, isOpponent) {
         const outfit = player.getObjectByName('Wolf3D_Outfit_Top')
         outfit.material = isOpponent ? this.#materials.outfitOpponent : this.#materials.outfitTeam
-        return player
     }
 
     getPlayerAnimation() {
         return this.#models.playerAnimation
+    }
+
+    prepareSoftwareRenderer(renderer, scene) {
+        // Upload the stadium and shared player textures before a crowded spawn exposes them all at once.
+        const textures = new Set([this.#textures.team, this.#textures.opponent, ...Object.values(this.#textures.cap)])
+        const materials = new Set()
+        for (const root of [scene, this.#models.player]) {
+            root.traverse(mesh => {
+                if (!mesh.isMesh) return
+                if (Array.isArray(mesh.material)) mesh.material.forEach(material => materials.add(material))
+                else materials.add(mesh.material)
+            })
+        }
+        for (const material of materials) {
+            for (const value of Object.values(material)) {
+                if (value?.isTexture) textures.add(value)
+            }
+        }
+        for (const texture of textures) renderer.initTexture(texture)
+
+        // SwiftShader also builds pipelines on their first draw. Exercise the lit stadium and skinned
+        // materials while the canvas is still detached, including the fog variant used by Zombie-Alarm.
+        const bounds = new THREE.Box3().setFromObject(scene)
+        const center = bounds.getCenter(new THREE.Vector3())
+        const distance = Math.max(400, bounds.getSize(new THREE.Vector3()).length())
+        const camera = new THREE.PerspectiveCamera(65, 1, 1, distance * 2)
+        camera.position.copy(center).addScaledVector(new THREE.Vector3(0, 0.8, 0.6), distance)
+        camera.lookAt(center)
+        const preview = new THREE.Group()
+        preview.position.set(0, -90, -320)
+        camera.add(preview)
+        // Procedural weapons share a vertex-colored material first seen when a bot equips one.
+        const weapon = this.getModelForItem({id: ItemId.PumpShotgun})
+        weapon.position.set(35, 100, 0)
+        preview.add(weapon)
+        const player = this.#models.player, parent = player.parent
+        const viewport = renderer.getViewport(new THREE.Vector4()), fog = scene.fog
+        preview.add(player)
+        scene.add(camera)
+        try {
+            renderer.setViewport(0, 0, 64, 64)
+            renderer.render(scene, camera)
+            scene.fog = new THREE.Fog(0x273743, 700, distance * 2)
+            renderer.render(scene, camera)
+            renderer.getContext().flush()
+        } finally {
+            renderer.setViewport(viewport)
+            scene.fog = fog
+            camera.removeFromParent()
+            player.removeFromParent()
+            parent?.add(player)
+        }
     }
 
     getPlayerHitMesh() {
@@ -108,20 +162,26 @@ export class ModelRepository {
     }
 
     getModelForItem(item) {
-        if (item.id === ItemId.Bomb) {
-            return this.getBomb()
-        }
-
-        const model = this.#models[item.id]
+        let model = this.#models[item.id]
         if (model === undefined) {
-            console.warn("No model for", item)
-            return new THREE.Mesh(new THREE.SphereGeometry(8), new THREE.MeshBasicMaterial({color: 0xFF0000}))
+            const weapon = getWeaponById(item.id)
+            if (weapon) model = createWeaponModel(weapon, this.#weaponArms)
+            if (model === undefined) {
+                console.warn("No model for", item)
+                const mesh = new THREE.Mesh(new THREE.SphereGeometry(8), new THREE.MeshBasicMaterial({color: 0xFF0000}))
+                mesh.name = 'item'
+                const pov = mesh.clone()
+                pov.name = 'pov'
+                pov.visible = false
+                model = new THREE.Group().add(mesh, pov)
+            }
+            this.#models[item.id] = model
         }
 
         return model.clone()
     }
 
-    init(scene, renderer, mapName = null) {
+    async init(scene, renderer, map = null) {
         const ktx2Loader = new KTX2Loader()
         ktx2Loader.setTranscoderPath('assets/threejs/libs/basis/')
         ktx2Loader.detectSupport(renderer)
@@ -129,7 +189,7 @@ export class ModelRepository {
 
         const self = this
         const promises = []
-        mapName && promises.push(this.#loadMap(mapName).then((model) => scene.add(model)))
+        map && promises.push(this.#loadMap(map).then((model) => scene.add(model)))
 
         promises.push(this.#loadModel('./resources/model/player.glb').then((model) => {
             model.scene.traverse(function (object) {
@@ -210,6 +270,11 @@ export class ModelRepository {
                 item.visible = true
 
                 self.#models[itemId] = model.scene
+                if (Number(itemId) === ItemId.RifleM4A4) {
+                    self.#weaponArms.longGun = model.scene.getObjectByName('hands')
+                } else if (Number(itemId) === ItemId.PistolGlock) {
+                    self.#weaponArms.sidearm = model.scene.getObjectByName('pov').getObjectByName('Armature')
+                }
             }))
         })
         promises.push(this.#loadModel('./resources/model/kit.glb').then((model) => {
@@ -225,17 +290,18 @@ export class ModelRepository {
 
         promises.push(this.#loadTexture('./resources/img/player/outfit_0.png').then((texture) => {
             texture.flipY = false
-            texture.encoding = THREE.sRGBEncoding
+            texture.colorSpace = THREE.SRGBColorSpace
             this.#textures.team = texture
         }))
         promises.push(this.#loadTexture('./resources/img/player/outfit_1.png').then((texture) => {
             texture.flipY = false
-            texture.encoding = THREE.sRGBEncoding
+            texture.colorSpace = THREE.SRGBColorSpace
             this.#textures.opponent = texture
         }))
         for (let number = 1; number <= 5; number++) {
             promises.push(self.#loadTexture(`./resources/img/player/cap_${number}.png`).then((texture) => {
                 texture.flipY = false
+                texture.colorSpace = THREE.SRGBColorSpace
                 self.#textures.cap[number] = texture
             }))
         }
@@ -260,15 +326,19 @@ export class ModelRepository {
             this.#meshes.playerHitMesh = sprite
         }))
 
-        return Promise.all(promises).then(() => {
-            const outfit = this.#models.player.getObjectByName('Wolf3D_Outfit_Top')
-            const materialTeam = outfit.material.clone()
-            materialTeam.map = this.#textures.team
-            const materialOpponent = outfit.material.clone()
-            materialOpponent.map = this.#textures.opponent
+        const results = await Promise.allSettled(promises)
+        ktx2Loader.dispose()
+        const failed = results.find((result) => result.status === 'rejected')
+        if (failed) {
+            throw failed.reason
+        }
+        const outfit = this.#models.player.getObjectByName('Wolf3D_Outfit_Top')
+        const materialTeam = outfit.material.clone()
+        materialTeam.map = this.#textures.team
+        const materialOpponent = outfit.material.clone()
+        materialOpponent.map = this.#textures.opponent
 
-            this.#materials.outfitTeam = materialTeam
-            this.#materials.outfitOpponent = materialOpponent
-        })
+        this.#materials.outfitTeam = materialTeam
+        this.#materials.outfitOpponent = materialOpponent
     }
 }

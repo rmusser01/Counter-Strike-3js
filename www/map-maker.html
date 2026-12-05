@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Map maker · Counter-Strike 3js</title>
+    <link rel="stylesheet" href="./assets/css/map-maker.css">
+    <script type="module" src="./assets/js/MapMaker.js"></script>
+</head>
+<body>
+<header class="editor-bar">
+    <a class="back-link" href="./index.html"><span aria-hidden="true">‹</span> Game</a>
+    <div class="editor-name"><span class="editor-mark" aria-hidden="true"></span><h1>Map maker</h1></div>
+    <div class="file-actions" role="group" aria-label="Map file actions">
+        <button type="button" id="new-map">New</button>
+        <button type="button" id="open-layout">Open file</button>
+        <button type="button" id="export-map" class="primary" disabled>Export JSON <span aria-hidden="true">↓</span></button>
+        <input type="file" id="layout-file" accept=".json,application/json" aria-label="Map layout file" hidden>
+    </div>
+</header>
+
+<main class="editor">
+    <aside class="tools-panel" aria-label="Layout and tools">
+        <section class="panel-section">
+            <h2>Layout</h2>
+            <label class="field">Map title <input id="map-title" type="text" autocomplete="off"></label>
+            <div class="layout-fields">
+                <label class="field">Map ID <input id="map-id" type="text" autocomplete="off" spellcheck="false"></label>
+                <label class="field">Size <input id="map-size" type="number" min="1" step="1"></label>
+            </div>
+            <button type="button" id="load-depot" class="example-button">Open Freight Depot <span aria-hidden="true">↗</span></button>
+            <button type="button" id="load-relay" class="example-button">Open Relay Station <span aria-hidden="true">↗</span></button>
+            <button type="button" id="load-switchyard" class="example-button">Open Switchyard <span aria-hidden="true">↗</span></button>
+            <button type="button" id="load-infirmary" class="example-button">Open Mercy Infirmary <span aria-hidden="true">↗</span></button>
+        </section>
+
+        <section class="panel-section">
+            <h2>Tools</h2>
+            <div class="tool-buttons" role="group" aria-label="Placement tools">
+                <button type="button" data-tool="select" aria-pressed="true"><span class="tool-icon cursor" aria-hidden="true">↖</span>Select</button>
+                <button type="button" data-tool="wall" aria-pressed="false"><span class="tool-icon wall" aria-hidden="true"></span>Wall</button>
+                <button type="button" data-tool="cover" aria-pressed="false"><span class="tool-icon cover" aria-hidden="true"></span>Cover</button>
+                <button type="button" data-tool="site" aria-pressed="false"><span class="tool-icon zone site" aria-hidden="true"></span>Bombsite</button>
+                <button type="button" data-tool="attacker-spawn" aria-pressed="false"><span class="tool-icon spawn attacker" aria-hidden="true"></span>Attacker spawn</button>
+                <button type="button" data-tool="defender-spawn" aria-pressed="false"><span class="tool-icon spawn defender" aria-hidden="true"></span>Defender spawn</button>
+                <button type="button" data-tool="attacker-buy" aria-pressed="false"><span class="tool-icon zone attacker" aria-hidden="true"></span>Attacker buy zone</button>
+                <button type="button" data-tool="defender-buy" aria-pressed="false"><span class="tool-icon zone defender" aria-hidden="true"></span>Defender buy zone</button>
+                <button type="button" data-tool="alarm" aria-pressed="false"><span class="tool-icon spawn site" aria-hidden="true"></span>Zombie-Alarm marker</button>
+            </div>
+            <label class="field" for="alarm-marker">Marker to place
+                <select id="alarm-marker"></select>
+            </label>
+            <label class="snap-field">Grid snap
+                <select id="grid-snap">
+                    <option value="0">Off</option>
+                    <option value="10">10 units</option>
+                    <option value="50" selected>50 units</option>
+                    <option value="100">100 units</option>
+                    <option value="250">250 units</option>
+                </select>
+            </label>
+        </section>
+    </aside>
+
+    <section class="preview" aria-labelledby="canvas-title">
+        <header class="preview-bar">
+            <div class="preview-title"><h2 id="canvas-title">Untitled map</h2><p id="map-dimensions"></p></div>
+            <div class="zoom-controls" role="group" aria-label="Zoom">
+                <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+                <button type="button" id="zoom-fit" title="Fit map to viewport">Fit</button>
+                <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            </div>
+        </header>
+        <div class="viewport" id="map-viewport">
+            <div class="stage"><canvas id="map-canvas" tabindex="0" aria-label="Top-down map plan" aria-describedby="tool-help"></canvas></div>
+        </div>
+        <footer class="preview-footer">
+            <p id="tool-help">Select an object to move or resize it.</p>
+            <output id="coordinates" aria-live="off">X — / Z —</output>
+        </footer>
+    </section>
+
+    <aside class="details-panel" aria-label="Inspector and map checks">
+        <section class="panel-section">
+            <h2>Inspector</h2>
+            <p id="selection-name" class="selection-name">Select an object on the map or in the list.</p>
+            <form id="selection-fields" hidden>
+                <div class="property-fields">
+                    <label class="field" data-field="x">X <input type="number" step="1" id="property-x" name="x"></label>
+                    <label class="field" data-field="z">Z <input type="number" step="1" id="property-z" name="z"></label>
+                    <label class="field" data-field="width">Width <input type="number" step="1" id="property-width" name="width"></label>
+                    <label class="field" data-field="depth">Depth <input type="number" step="1" id="property-depth" name="depth"></label>
+                    <label class="field" data-field="y">Base height <input type="number" step="1" id="property-y" name="y"></label>
+                    <label class="field" data-field="height">Height <input type="number" step="1" id="property-height" name="height"></label>
+                    <label class="field wide" data-field="style">Material <select id="property-style" name="style"></select></label>
+                    <label class="field wide" data-field="name">Player-facing label <input type="text" id="property-name" name="name"></label>
+                    <label class="field wide" data-field="item">Carried item name <input type="text" name="item"></label>
+                    <label class="field wide" data-field="span">Barricade span <input type="number" step="1" min="121" max="470" name="span"></label>
+                    <label class="field wide" data-field="axis">Long axis <select name="axis"><option>x</option><option>z</option></select></label>
+                    <label class="field wide" data-field="rotation">Team facing (°) <input type="number" step="1" id="property-rotation" name="rotation"></label>
+                </div>
+                <div id="spawn-options" class="marker-options" hidden>
+                    <p id="spawn-option-count"></p>
+                    <button type="button" id="place-alternate" aria-pressed="false">Place alternate</button>
+                </div>
+                <div id="furniture-target" class="marker-options" hidden>
+                    <p id="furniture-target-coordinates"></p>
+                    <button type="button" id="place-furniture-target" aria-pressed="false">Place door target</button>
+                </div>
+                <button type="button" id="remove-object" class="remove-button">Delete object</button>
+            </form>
+        </section>
+        <section class="panel-section object-section">
+            <div class="panel-heading"><h2>Objects</h2><span id="object-count" class="object-count">0</span></div>
+            <select id="object-list" size="5" aria-label="Map objects" hidden></select>
+            <p id="no-objects">Objects appear here as you place them.</p>
+        </section>
+        <section class="panel-section check-section">
+            <h2>Map checks</h2>
+            <p id="check-summary" role="status"></p>
+            <ul id="issues"></ul>
+        </section>
+    </aside>
+</main>
+
+<footer class="editor-footer">
+    <p id="file-status" role="status"></p>
+    <output id="file-name" aria-live="off"></output>
+</footer>
+</body>
+</html>

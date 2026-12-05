@@ -48,6 +48,9 @@ export class PlayerAction {
             moveLeft: false,
             moveRight: false,
             use: false,
+            alarmAbility: false,
+            alarmHorde: false,
+            ammoOrders: [],
             jumping: false,
             crouch: false,
             crouching: false,
@@ -63,12 +66,30 @@ export class PlayerAction {
         }
     }
 
+    releaseInputs() {
+        this.resetStates()
+        this.#states.standing = true
+        this.#states.running = true
+        this.execute(Action.SCORE_BOARD, false)
+    }
+
     #loadCallbacks(game, hud) {
         this.#actionCallback[Action.MOVE_FORWARD] = (enabled) => this.#states.moveForward = enabled
         this.#actionCallback[Action.MOVE_LEFT] = (enabled) => this.#states.moveLeft = enabled
         this.#actionCallback[Action.MOVE_BACK] = (enabled) => this.#states.moveBackward = enabled
         this.#actionCallback[Action.MOVE_RIGHT] = (enabled) => this.#states.moveRight = enabled
         this.#actionCallback[Action.USE] = (enabled) => this.#states.use = enabled
+        this.#actionCallback[Action.ALARM_ABILITY] = (enabled) => {
+            if (enabled && game.isInfection()) this.#states.alarmAbility = true
+        }
+        this.#actionCallback[Action.ALARM_HORDE] = (enabled) => {
+            if (enabled && game.canUseAlarmHorde()) this.#states.alarmHorde = true
+        }
+        for (const [action, rounds] of [[Action.UNLOAD_AMMO, 0], [Action.DROP_ONE_ROUND, 1], [Action.DROP_FIVE_ROUNDS, 5]]) {
+            this.#actionCallback[action] = (enabled) => {
+                if (enabled && game.isZombieAlarm() && game.playerMe.data.ammoType) this.#states.ammoOrders.push(rounds)
+            }
+        }
         this.#actionCallback[Action.JUMP] = (enabled) => enabled && (this.#states.jumping = true)
         this.#actionCallback[Action.JUMP_THROW] = (enabled) => {
             if (enabled && GrenadeSlots.includes(game.playerMe.getEquippedSlotId())) {
@@ -83,6 +104,7 @@ export class PlayerAction {
         this.#actionCallback[Action.EQUIP_KNIFE] = (enabled) => enabled && this.equip(InventorySlot.SLOT_KNIFE)
         this.#actionCallback[Action.EQUIP_PRIMARY] = (enabled) => enabled && this.equip(InventorySlot.SLOT_PRIMARY)
         this.#actionCallback[Action.EQUIP_SECONDARY] = (enabled) => enabled && this.equip(InventorySlot.SLOT_SECONDARY)
+        this.#actionCallback[Action.EQUIP_TASER] = (enabled) => enabled && this.equip(InventorySlot.SLOT_TASER)
         this.#actionCallback[Action.EQUIP_BOMB] = (enabled) => enabled && this.equip(InventorySlot.SLOT_BOMB)
         this.#actionCallback[Action.EQUIP_SMOKE] = (enabled) => enabled && this.equip(InventorySlot.SLOT_GRENADE_SMOKE)
         this.#actionCallback[Action.EQUIP_FLASH] = (enabled) => enabled && this.equip(InventorySlot.SLOT_GRENADE_FLASH)
@@ -140,6 +162,7 @@ export class PlayerAction {
 
     getPlayerAction(game, userSetting) {
         let action = []
+        const alarmUse = this.#states.use && game.isZombieAlarm()
 
         if (game.buyList.length) {
             game.buyList.forEach(function (buyMenuItemId) {
@@ -159,8 +182,12 @@ export class PlayerAction {
         if (this.#states.moveBackward) {
             action.push('backward')
         }
-        if (this.#states.use) {
+        if (this.#states.use && !alarmUse) {
             action.push('use')
+        }
+        if (this.#states.alarmAbility) {
+            action.push('alarmAbility')
+            this.#states.alarmAbility = false
         }
         if (this.#states.jumping) {
             action.push('jump')
@@ -192,6 +219,7 @@ export class PlayerAction {
             action.push('reload')
             this.#states.reload = false
         }
+        if (this.#states.ammoOrders.length) action.push('alarmAmmo ' + this.#states.ammoOrders.shift())
         if (this.#states.drop) {
             action.push('drop')
             this.#states.drop = false
@@ -202,19 +230,22 @@ export class PlayerAction {
             this.#states.attack2 = false
             this.#states.attack2StartMs = Date.now()
         }
-        if (this.#states.attack) {
-            action.push(this.#states.attackLook)
+        const horde = this.#states.alarmHorde
+        const firing = this.#states.attack || (this.#states.spraying && this.#states.sprayTriggerStartMs
+            && this.#states.sprayTriggerStartMs + userSetting.getSprayTriggerDeltaMs() < Date.now())
+        const look = this.#states.attack && !horde && !alarmUse
+            ? this.#states.attackLook
+            : this.#rotationToServerLook(game.getPlayerMeRotation())
+        if (horde || firing || this.#states.lastLook !== look) action.push(look)
+        if (horde || alarmUse || !firing) this.#states.lastLook = look
+        if (alarmUse) action.push('use')
+        if (horde) {
+            action.push('alarmHorde')
+            this.#states.alarmHorde = false
+        }
+        if (firing) {
             action.push('attack')
             this.#states.attack = false
-        } else if (this.#states.spraying && this.#states.sprayTriggerStartMs && this.#states.sprayTriggerStartMs + userSetting.getSprayTriggerDeltaMs() < Date.now()) {
-            action.push(this.#rotationToServerLook(game.getPlayerMeRotation()))
-            action.push('attack')
-        } else {
-            let look = this.#rotationToServerLook(game.getPlayerMeRotation())
-            if (this.#states.lastLook !== look) {
-                action.push(look)
-                this.#states.lastLook = look
-            }
         }
 
         return action.join('|')

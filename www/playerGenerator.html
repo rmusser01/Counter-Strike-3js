@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Player model</title>
+    <style>body {margin:0; overflow:hidden; font:16px system-ui; background:#dadada} form {position:absolute; margin:1em; padding:.6em; background:#fff} label {margin-right:.8em}</style>
+    <script type="importmap">{"imports":{"three":"./assets/threejs/three.min.js","three/addons/":"./assets/threejs/"}}</script>
+</head>
+<body>
+<form><label>Height <input id="height" type="range" min="140" max="190" value="190"></label>
+<label><input id="hitboxes" type="checkbox"> Hitboxes</label><label><input id="bounds" type="checkbox"> Bounds</label>
+<output aria-live="polite">Loading player…</output></form>
+<script type="module">
+    import * as THREE from 'three'
+    import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+    import {ModelRepository} from './assets/js/ModelRepository.js'
+    import {InventorySlot, ItemId} from './assets/js/Enums.js'
+
+    const query = new URLSearchParams(location.search)
+    const heightInput = document.getElementById('height')
+    const hitInput = document.getElementById('hitboxes'), boundsInput = document.getElementById('bounds')
+    const output = document.querySelector('output')
+    if (query.has('crouch') && Number.isFinite(Number(query.get('crouch')))) {
+        heightInput.value = Math.max(140, 190 - 4*(Number(query.get('crouch'))+1))
+    }
+    hitInput.checked = query.has('hitboxes')
+    boundsInput.checked = query.has('bounds')
+
+    async function openModel() {
+        const scene = new THREE.Scene()
+        scene.background = new THREE.Color(0xdadada)
+        const renderer = new THREE.WebGLRenderer({antialias:true})
+        document.body.append(renderer.domElement)
+        const camera = new THREE.PerspectiveCamera(65,1,0.1,2000)
+        camera.position.set(25,190,-210)
+        const controls = new OrbitControls(camera, renderer.domElement)
+        controls.target.set(0,105,0)
+        controls.update()
+        scene.add(new THREE.HemisphereLight(0xfff4db,0xb5bdc5,2.5))
+        const repository = new ModelRepository()
+        const [data] = await Promise.all([fetch('./resources/model/player-hitboxes.json').then(r => {
+            if (!r.ok) throw new Error('Missing player hitbox geometry')
+            return r.json()
+        }), repository.init(scene,renderer)])
+        const player = repository.getPlayer(1,true)
+        player.rotation.y = -22*Math.PI/180
+        const items = {[InventorySlot.SLOT_KNIFE]: ItemId.Knife, [InventorySlot.SLOT_PRIMARY]: ItemId.RifleAk,
+            [InventorySlot.SLOT_SECONDARY]: ItemId.PistolGlock, [InventorySlot.SLOT_BOMB]: ItemId.Bomb, [InventorySlot.SLOT_KIT]: ItemId.DefuseKit}
+        for (const slot of player.getObjectByName('belt').children) {
+            const id = items[slot.name.replace('slot-', '')]
+            if (id) slot.add(repository.getModelForItem({id}))
+        }
+        player.getObjectByName('hand').add(repository.getModelForItem({id:ItemId.RifleAk}))
+        const mixer = new THREE.AnimationMixer(player)
+        for (const clip of repository.getPlayerAnimation()) mixer.clipAction(clip).play()
+        const boxes = new THREE.Group()
+        boxes.rotation.y = player.rotation.y
+        const colors = {head:0xf15426,back:0x762f52,stomach:0xeba627,chest:0x146db3,legs:0x18763b}
+        const geometry = new THREE.SphereGeometry(1,12,8)
+        const materials = Object.fromEntries(Object.entries(colors).map(([k,color]) =>
+            [k,new THREE.MeshBasicMaterial({color,wireframe:true,depthTest:false,transparent:true,opacity:.65})]))
+        const bounds = new THREE.Mesh(new THREE.CylinderGeometry(60,60,1,16), new THREE.MeshBasicMaterial({color:0x19477f,wireframe:true}))
+        scene.add(player, boxes, bounds)
+        function update() {
+            const height = Number(heightInput.value)
+            mixer.setTime(height-1)
+            boxes.clear()
+            if (hitInput.checked) {
+                const legHeight = [140,165,190].reduce((a,b) => Math.abs(height-a) <= Math.abs(height-b) ? a : b)
+                for (const [name, parts] of Object.entries(data)) {
+                    for (const [x,y,z,r] of (name === 'legs' ? parts[legHeight] : parts)) {
+                        const ball = new THREE.Mesh(geometry, materials[name])
+                        ball.position.set(x, y + (name === 'legs' ? 0 : height), -z)
+                        ball.scale.setScalar(r)
+                        ball.renderOrder = 1
+                        boxes.add(ball)
+                    }
+                }
+            }
+            bounds.visible = boundsInput.checked
+            bounds.position.y = height/2
+            bounds.scale.y = height
+            output.textContent = String(height)
+            renderer.render(scene,camera)
+        }
+        function resize() {
+            camera.aspect = innerWidth/innerHeight
+            camera.updateProjectionMatrix()
+            renderer.setSize(innerWidth,innerHeight)
+            update()
+        }
+        for (const input of [heightInput,hitInput,boundsInput]) input.addEventListener('input',update)
+        controls.addEventListener('change',() => renderer.render(scene,camera))
+        addEventListener('resize',resize)
+        resize()
+    }
+    openModel().catch(error => { output.textContent = error.message })
+</script>
+</body>
+</html>

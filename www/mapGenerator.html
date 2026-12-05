@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Map geometry</title>
+    <style>body {margin:0; overflow:hidden; background:#20262b; color:white; font:16px system-ui} output {position:absolute; margin:1em; white-space:pre-wrap}</style>
+    <script type="importmap">{"imports":{"three":"./assets/threejs/three.min.js","three/addons/":"./assets/threejs/"}}</script>
+</head>
+<body>
+<output id="status" aria-live="polite">Loading map…</output>
+<script type="module">
+    import * as THREE from 'three'
+    import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+    import {polygonGeometry} from './assets/js/LayoutScene.js'
+    import {isLayoutMapName} from './assets/js/MapLayoutFormat.js'
+
+    const query = new URLSearchParams(location.search)
+    const status = document.getElementById('status')
+    function rectangle(x,y,z,w,d) { return [[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]] }
+
+    async function openMap() {
+        const id = query.get('map') ?? 'default'
+        if (!isLayoutMapName(id)) throw new Error('Invalid map ID')
+        const response = await fetch('./resources/map/' + id + '.layout.json')
+        if (!response.ok) throw new Error('Unknown map ' + id)
+        const layout = await response.json()
+        const scene = new THREE.Scene()
+        const polygons = [...(layout.polygons ?? [rectangle(0,0,0,layout.size,layout.size)])]
+        for (const [x,y,z,w,h,d] of layout.boxes) {
+            const bottom = rectangle(x,y,z,w,d), top = rectangle(x,y+h,z,w,d)
+            polygons.push(top, bottom)
+            for (let i=0; i<4; i++) {
+                const j=(i+1)%4
+                polygons.push([bottom[i], bottom[j], top[j], top[i]])
+            }
+        }
+        const geometry = polygonGeometry(polygons.filter(face => {
+            const [a,b,c] = face
+            const horizontalArea = (b[0]-a[0])*(c[2]-a[2]) - (c[0]-a[0])*(b[2]-a[2])
+            return horizontalArea ? !query.has('walls') : !query.has('floors')
+        }))
+        const map = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({color:0xb6aa93, side:THREE.DoubleSide, wireframe:!query.has('solid')}))
+        scene.add(map, new THREE.HemisphereLight(0xfff3dd, 0x62727c, 2))
+        for (const team of ['attackers','defenders']) {
+            const material = new THREE.MeshBasicMaterial({color: team === 'attackers' ? 0xe0523d : 0x468bea, wireframe:true})
+            for (const [i,[x,z]] of layout.spawns[team].entries()) {
+                const mesh = new THREE.Mesh(new THREE.CylinderGeometry(60,60,190,12), material)
+                mesh.position.set(x, (layout.spawnHeights?.[team][i] ?? 0) + 95, -z)
+                scene.add(mesh)
+            }
+            const [x,z,w,d] = layout.buyZones[team]
+            for (const volume of layout.volumes?.[team] ?? [[x,0,z,w,190,d]]) drawZone(volume, material)
+        }
+        function drawZone([x,y,z,w,h,d], material) {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material)
+            mesh.position.set(x+w/2, y+h/2, -(z+d/2))
+            scene.add(mesh)
+        }
+        const sites = layout.volumes?.sites ?? layout.sites.map(({area:[x,z,w,d]}) => [x,0,z,w,20,d])
+        for (const v of sites) drawZone(v, new THREE.MeshBasicMaterial({color:0xe39725}))
+        status.textContent = layout.title
+        if (query.has('navmesh')) {
+            const cache = await fetch('./resources/map/' + id + '.navmesh.json', {cache:'no-cache'})
+            if (cache.ok) {
+                const {nodes} = await cache.json()
+                const dots = new THREE.BufferGeometry()
+                dots.setAttribute('position', new THREE.Float32BufferAttribute(nodes.flatMap(([x,y,z]) => [x,y+3,-z]),3))
+                scene.add(new THREE.Points(dots, new THREE.PointsMaterial({color:0xf765da, size:22})))
+            } else status.textContent += '\nGenerate navigation with node cli/generateNavmesh.mjs --map=' + id
+        }
+        const renderer = new THREE.WebGLRenderer({antialias:true})
+        document.body.append(renderer.domElement)
+        const camera = new THREE.PerspectiveCamera(60, 1, 1, layout.size*8)
+        camera.position.set(layout.size/2, layout.size, -layout.size*0.2)
+        const controls = new OrbitControls(camera, renderer.domElement)
+        controls.target.set(layout.size/2, 0, -layout.size/2)
+        controls.update()
+        function render() {
+            renderer.setSize(innerWidth, innerHeight)
+            camera.aspect = innerWidth / innerHeight
+            camera.updateProjectionMatrix()
+            renderer.render(scene,camera)
+        }
+        controls.addEventListener('change',render)
+        addEventListener('resize',render)
+        render()
+        if (query.has('generate')) console.log(JSON.stringify(map.toJSON()))
+    }
+    openMap().catch(error => { status.textContent = error.message })
+</script>
+</body>
+</html>
