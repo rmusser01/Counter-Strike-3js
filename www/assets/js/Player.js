@@ -35,25 +35,27 @@ export class Player {
     }
     #animation = {}
     #threeObject = null
+    sightNode = null
+    handNode = null
 
     constructor(serverData, object3D) {
         this.updateData(serverData)
-        this.#threeObject = object3D
+        if (object3D) this.set3DObject(object3D)
     }
 
     set3DObject(object) {
         this.#threeObject = object
+        this.sightNode = object.getObjectByName('sight')
+        this.handNode = object.getObjectByName('hand')
     }
 
     setAnimations(animations) {
-        animations.forEach((clip) => {
+        const crouch = animations.find((clip) => clip.name === 'crouch')
+        if (crouch) {
             const mixer = new AnimationMixer(this.#threeObject)
-            const action = mixer.clipAction(clip);
-            if (clip.name === 'crouch') {
-                action.play()
-                this.#animation.crouch = mixer
-            }
-        })
+            mixer.clipAction(crouch).play()
+            this.#animation.crouch = mixer
+        }
     }
 
     equip(slotId) {
@@ -82,14 +84,6 @@ export class Player {
 
     isInventoryChanged(serverState) {
         return (this.getEquippedSlotId() !== serverState.item.slot || this.#custom.slots !== JSON.stringify(serverState.slots))
-    }
-
-    getTeamName() {
-        return (this.isAttacker() ? 'Attackers' : 'Defenders')
-    }
-
-    getOtherTeamName() {
-        return (this.isAttacker() ? 'Defenders' : 'Attackers')
     }
 
     getTeamIndex() {

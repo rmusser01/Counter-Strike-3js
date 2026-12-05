@@ -11,16 +11,19 @@ export class ScoreBoard {
 
     #renderPlayerStats(scoreBoardData, players, roundNumber, statsForOtherTeam) {
         const self = this
+        const zombieAlarm = this.#game.isZombieAlarm()
         let playerTable = '';
         scoreBoardData.forEach(function (row) {
-            const playerId = row.id
-            const player = players[playerId].data
+            const playerId = Number(row.id)
+            const player = players[playerId]?.data
+            if (!player) return
             playerTable += `
             <tr ${player.health > 0 ? '' : 'class="player-dead"'} data-player-id="${playerId}">
                 <td>${self.getPlayerName(player, self.#game.playerMe.data)}</td>
-                <td data-money>${statsForOtherTeam ? '' : `${player.money}`}</td>
-                <td data-kills>${row.kills}</td>
-                <td data-deaths>${row.deaths}</td>
+                ${zombieAlarm ? `<td>${self.#game.getZombieAlarmRole(players[playerId])}</td>`
+                    : `<td data-money>${statsForOtherTeam ? '' : Number(player.money)}</td>`}
+                <td data-kills>${Number(row.kills)}</td>
+                <td data-deaths>${Number(row.deaths)}</td>
                 <td data-adr>${Math.round(row.damage / Math.max(1, roundNumber - 1))}</td>
             </tr>
             `;
@@ -31,7 +34,7 @@ export class ScoreBoard {
                 <thead>
                 <tr>
                     <th style="width:50%">Player name</th>
-                    <th style="width:20%">Money</th>
+                    <th style="width:20%">${zombieAlarm ? 'Role' : 'Money'}</th>
                     <th style="width:10%">Kills</th>
                     <th style="width:10%">Deaths</th>
                     <th style="width:10%">ADR</th>
@@ -75,28 +78,86 @@ export class ScoreBoard {
     }
 
     getPlayerName(player, playerMe) {
+        if (this.#game.isDeathmatch()) return this.#game.getDeathmatchPlayerName(player.id)
+        const name = this.getPlayerLabel(player)
         if (player.id === playerMe.id) {
-            return `Me (${Enum.ColorNames[player.color]})`
+            return this.#game.isZombieAlarm() ? 'You' : `Me (${name})`
         }
-        return (player.isAttacker === playerMe.isAttacker ? '' : 'Enemy ') + Enum.ColorNames[player.color]
+        if (player.isBot || this.#game.isZombieAlarm() || player.isAttacker === playerMe.isAttacker) return name
+        return 'Enemy ' + name
+    }
+
+    getPlayerLabel(player) {
+        if (player.isBot) return `Bot ${Number(player.id)}`
+        const color = Enum.ColorNames[player.color]
+        const zombieAlarm = this.#game.isZombieAlarm()
+        const shared = this.#game.players.some(({data}) => data.id !== player.id && !data.isBot
+            && data.color === player.color && (zombieAlarm || data.isAttacker === player.isAttacker))
+        return shared ? `${color} #${Number(player.id)}` : color
     }
 
     getPlayerStatRowElement(playerData) {
-        return this.#element.querySelector(`[data-player-stats] [data-player-id="${playerData.id}"]`)
+        return this.#element.querySelector(`[data-player-stats] [data-player-id="${Number(playerData.id)}"]`)
     }
 
     updatePlayerKills(playerData, amount) {
-        const killsElement = this.getPlayerStatRowElement(playerData).querySelector('[data-kills]')
+        const stats = this.#infectionStats(playerData.id)
+        if (stats) stats.kills += amount
+        const killsElement = this.getPlayerStatRowElement(playerData)?.querySelector('[data-kills]')
+        if (!killsElement) return
         let kills = parseInt(killsElement.innerText)
         killsElement.innerText = `${kills + amount}`
     }
 
     updatePlayerIsDead(playerData) {
+        const stats = this.#infectionStats(playerData.id)
+        if (stats) stats.deaths++
         const statRowElement = this.getPlayerStatRowElement(playerData)
+        if (!statRowElement) return
         statRowElement.classList.add('player-dead')
         const deathsElement = statRowElement.querySelector('[data-deaths]')
         let deaths = parseInt(deathsElement.innerText)
         deathsElement.innerText = `${deaths + 1}`
+    }
+
+    #infectionStats(playerId) {
+        if (this.#game.isInfection()) {
+            return this.#game.score?.scoreboard.flat().find((row) => row.id === playerId)
+        }
+    }
+
+    #currentTeams(scoreboard) {
+        if (!this.#game.isInfection()) return scoreboard
+
+        const teams = [[], []]
+        for (const row of scoreboard.flat()) {
+            const player = this.#game.players[row.id]
+            if (player) teams[player.getTeamIndex()].push(row)
+        }
+        for (const team of teams) {
+            team.sort((a, b) => b.kills - a.kills || b.damage - a.damage || b.id - a.id)
+        }
+        return teams
+    }
+
+    updateDeathmatch(standings) {
+        const localId = this.#game.playerMe.getId()
+        const rows = standings.map(({id, kills, deaths}) => `
+            <tr${id === localId ? ' class="player-local"' : ''} data-player-id="${Number(id)}">
+                <th scope="row">${this.#game.getDeathmatchPlayerName(id)}</th>
+                <td data-kills>${Number(kills)}</td>
+                <td data-deaths>${Number(deaths)}</td>
+            </tr>
+        `)
+        this.#element.innerHTML = `
+            <table class="deathmatch-standings">
+                <caption>Deathmatch</caption>
+                <thead>
+                    <tr><th scope="col">Player</th><th scope="col">Kills</th><th scope="col">Deaths</th></tr>
+                </thead>
+                <tbody data-player-stats>${rows.join('')}</tbody>
+            </table>
+        `
     }
 
     update(scoreData) {
@@ -105,54 +166,56 @@ export class ScoreBoard {
         const meIsAttacker = game.playerMe.isAttacker()
         const myTeamIndex = game.playerMe.getTeamIndex()
         const otherTeamIndex = game.playerMe.getOtherTeamIndex()
+        const teams = this.#currentTeams(scoreData.scoreboard)
+        const zombieAlarm = game.isZombieAlarm()
 
         this.#element.innerHTML = `
         <div>
             <table>
-                <tr>
-                    <td class="score-my color-me">${scoreData.score[myTeamIndex]}<p>Score ${game.playerMe.getTeamName()}</p></td>
+                <tr class="score-team">
+                    <td class="score-my color-me">${Number(scoreData.score[myTeamIndex])}<p>Score ${game.getTeamName(meIsAttacker)}</p></td>
                     <td class="score-players players-my">
-                        ${this.#renderPlayerStats(scoreData.scoreboard[myTeamIndex], game.players, roundNumber, false)}
+                        ${this.#renderPlayerStats(teams[myTeamIndex], game.players, roundNumber, false)}
                     </td>
                 </tr>
             </table>
         </div>
         <div>
             <table>
-                <tr>
-                    <td style="width:76px;text-align:center">
+                <tr class="score-history">
+                    ${zombieAlarm ? '' : `<td style="width:76px;text-align:center">
                         <small>Half Score</small>
                         <table class="half-score">
                             <td>
-                                <span class="color-me">${scoreData.firstHalfScore[scoreData.halfTimeRoundNumber === null ? myTeamIndex : otherTeamIndex]}</span><br>
+                                <span class="color-me">${Number(scoreData.firstHalfScore[scoreData.halfTimeRoundNumber === null ? myTeamIndex : otherTeamIndex])}</span><br>
                                 <small>1st</small><br>
-                                <span class="color-opponent">${scoreData.firstHalfScore[scoreData.halfTimeRoundNumber === null ? otherTeamIndex : myTeamIndex]}</span>
+                                <span class="color-opponent">${Number(scoreData.firstHalfScore[scoreData.halfTimeRoundNumber === null ? otherTeamIndex : myTeamIndex])}</span>
                             </td>
                             ${scoreData.halfTimeRoundNumber === null ? '' : `
                             <td>
-                                <span class="color-me">${scoreData.secondHalfScore[myTeamIndex]}</span><br>
+                                <span class="color-me">${Number(scoreData.secondHalfScore[myTeamIndex])}</span><br>
                                 <small>2nd</small><br>
-                                <span class="color-opponent">${scoreData.secondHalfScore[otherTeamIndex]}</span>
+                                <span class="color-opponent">${Number(scoreData.secondHalfScore[otherTeamIndex])}</span>
                             </td>`}
                         </table>
-                    </td>
-                    <td>
+                    </td>`}
+                    <td class="rounds-cell">
                         <div class="rounds-history">${this.#renderRoundsHistory(scoreData.history, scoreData.halfTimeRoundNumber, meIsAttacker)}</div>
                     </td>
-                    <td style="width:135px">
-                        <span class="color-me">$ ${scoreData.lossBonus[myTeamIndex]}</span><br>
+                    ${zombieAlarm ? '' : `<td style="width:135px">
+                        <span class="color-me">$ ${Number(scoreData.lossBonus[myTeamIndex])}</span><br>
                         <small>Round loss Bonus</small><br>
-                        <span class="color-opponent">$ ${scoreData.lossBonus[otherTeamIndex]}</span>
-                    </td>
+                        <span class="color-opponent">$ ${Number(scoreData.lossBonus[otherTeamIndex])}</span>
+                    </td>`}
                 </tr>
             </table>
         </div>
         <div>
             <table>
-                <tr>
-                    <td class="score-opponent color-opponent">${scoreData.score[otherTeamIndex]}<p>Score ${game.playerMe.getOtherTeamName()}</p></td>
+                <tr class="score-team">
+                    <td class="score-opponent color-opponent">${Number(scoreData.score[otherTeamIndex])}<p>Score ${game.getTeamName(!meIsAttacker)}</p></td>
                     <td class="score-players players-opponent">
-                        ${this.#renderPlayerStats(scoreData.scoreboard[otherTeamIndex], game.players, roundNumber, true)}
+                        ${this.#renderPlayerStats(teams[otherTeamIndex], game.players, roundNumber, true)}
                     </td>
                 </tr>
             </table>

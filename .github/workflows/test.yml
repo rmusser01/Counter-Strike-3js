@@ -1,43 +1,26 @@
-name: "Tests"
+name: Tests
 on:
   push:
     branches: ['*']
-    paths-ignore:
-      - '**.md'
-      - 'cli/'
-      - 'electron/'
-      - 'www/'
+    paths-ignore: ['**.md']
   pull_request:
     branches: [master]
-    paths-ignore:
-      - '**.md'
-      - 'cli/'
-      - 'electron/'
-      - 'www/'
+    paths-ignore: ['**.md']
 
 jobs:
-  server-tests:
+  game:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-
-      - name: "Install Linux dependencies"
-        timeout-minutes: 4
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            composer
-          sudo bash -c "echo 'zend.assertions = 1' >> /etc/php/*/cli/php.ini"
-
-      - name: "Install Composer dependencies"
-        timeout-minutes: 6
-        run: |
-          composer install
-
-      - name: "Run Composer check-full"
-        timeout-minutes: 20
-        run: |
-          grep '"timeout": 20,' infection.json5
-          sed -i 's/"timeout": 20,/"timeout": 40,/' infection.json5
-          composer check-full
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix web
+      - name: Check syntax
+        run: git ls-files -z -- 'electron/*.js' 'cli/*.mjs' 'web/*.mjs' 'www/assets/js/*.js' | xargs -0 -n 1 node --check
+      - name: Test clients, authoritative matches and tools
+        run: npm test --prefix web
+      - name: Check deployable image
+        run: docker build -t zombie-alarm .

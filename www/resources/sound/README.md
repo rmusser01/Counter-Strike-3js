@@ -1,6 +1,6 @@
 # License
 
-All sound files in this folder was downloaded from https://freesound.org
+The numbered files in this folder are from https://freesound.org. `compact-smg-shot.wav` and `pump-shotgun-shot.wav` are original synthesized effects for this project.
 
 File names are original file names with first digit part being sound ID that can be used to go to original url using https://freesound.org/s/ID/ like for example
 

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switchyard · Zombie-Alarm</title>
+<style>
+:root {color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f3eddf;background:#263336}
+* {box-sizing:border-box} body {margin:0} [hidden]{display:none!important}
+#view, #view canvas {position:fixed;inset:0;width:100%;height:100%;display:block}
+.panel {position:absolute;left:clamp(16px,6vw,90px);bottom:9vh;width:min(440px,calc(100% - 32px));max-height:85vh;overflow-y:auto;padding:26px 30px;background:#152121ef;border-left:4px solid #ffbd64;box-shadow:0 8px 50px #10191b66}
+h1,h2,p {margin:0 0 .65rem} h1,h2 {font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.02;letter-spacing:-.04em}
+.eyebrow, .label {text-transform:uppercase;letter-spacing:.14em;font-weight:700;font-size:.72rem;color:#ffd395}
+.controls {font-size:.87rem;color:#c2ccca} button {cursor:pointer;background:#ffbf69;border:0;border-radius:2px;color:#282016;font:700 1rem system-ui;padding:10px 19px}
+.choice {display:block;margin-bottom:.65rem} select {font:inherit;background:#243738;color:inherit;padding:.25rem .5rem}
+#leave {display:inline-block;margin-left:.6rem;color:#ffcf93} #team-voice {position:absolute;right:16px;bottom:calc(clamp(88px,15vw,160px) + 22px);background:#152222e8;padding:.4rem .6rem;pointer-events:auto}
+#team-voice label,#team-voice span {display:block} #team-voice button {font-size:.85rem;padding:.25rem .5rem}
+#stamina-meter {width:7rem;vertical-align:middle;accent-color:#77c9ac}
+#shop,#standings {position:fixed;top:12%;left:50%;transform:translateX(-50%);background:#162526f5;padding:1rem;max-height:72vh;overflow:auto;pointer-events:auto;max-width:90vw}
+#shop label {display:block;margin-bottom:.6rem} #shop select {max-width:65vw}
+#flash {position:absolute;inset:0;background:white;opacity:0;pointer-events:none}
+#feed-meter {width:7rem;vertical-align:middle;accent-color:#ed996a} #spot-status {color:#ffa5dc}
+button:hover,button:focus-visible {background:#ffe0af} #hud {position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px black}
+#mission,.bottom, #clock {position:absolute;background:#152222e8;border-radius:3px;padding:9px 14px}
+#mission {top:16px;left:16px;max-width:60vw} #mission strong {display:block} #clock {top:16px;right:16px;font-variant-numeric:tabular-nums}
+.bottom {bottom:16px;left:16px} #weapon {color:#ffcf93} #notice {position:absolute;bottom:21%;width:100%;text-align:center;font-weight:700}
+#reticle {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:22px monospace;color:white}
+#radar {position:absolute;right:16px;bottom:16px;width:clamp(88px,15vw,160px);height:auto;background:#253135;border:1px solid #a5b4a8}
+#failure {position:fixed;left:5%;bottom:4%;padding:12px;background:#521f1b} @media(max-height:500px){.panel{bottom:12px;padding:14px 18px}.controls{font-size:.78rem}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<section class="panel" id="menu">
+<p class="eyebrow" id="mode-label">Zombie-Alarm / Solo objective</p>
+<h1 id="title">Switchyard</h1>
+<label id="mode-choice" class="choice">Mode <select id="game-mode">
+<option value="zombie-alarm-objective">Zombie-Alarm Objective</option><option value="zombie-alarm">Zombie-Alarm Survival</option>
+<option value="zombie-alarm-hardcore">Zombie-Alarm Hardcore</option><option value="competitive">Competitive Practice</option>
+<option value="hostage">Hostage Rescue</option><option value="deathmatch">Deathmatch</option></select></label>
+<label id="map-choice" class="choice">Map <select id="map"></select></label>
+<label id="role-choice" class="choice">Play as <select id="role"><option value="survivor">Survivor</option><option value="carrier">Carrier</option></select></label>
+<p id="brief" role="status"></p>
+<p class="controls">WASD move · Mouse aim · Click attack · Esc menu<br><span id="alarm-controls">Hold E and move forward to push furniture.<br><span id="survivor-controls">Shift sprint · P Panic · E use · R reload<br>U unload · O / L drop 1 / 5 rounds · G drop cargo<br></span></span><span id="cs-controls" hidden>B buy · 1–6 equip · R reload · G drop · Right-click scope<br>E use or defuse · Space jump · Ctrl crouch · Tab scores<br></span>Arrow keys turn and Enter attacks with the keyboard.</p>
+<button id="play" disabled>Start round</button>
+<a id="leave" href="./" hidden>Leave match</a>
+</section>
+<div id="hud" hidden>
+<div id="mission"><span class="label" id="stage"></span><strong id="objective"></strong></div>
+<div id="clock"></div>
+<div id="reticle" aria-hidden="true">+</div>
+<div class="bottom"><strong id="vitals"></strong><br><span id="weapon"></span>
+<div id="stamina"><label><span id="stamina-label">Stamina</span> <progress id="stamina-meter" max="100" value="100"></progress></label> <span id="stamina-value"></span></div>
+<div id="feed" hidden><label>Feed <progress id="feed-meter" max="100" value="50"></progress></label> <span id="feed-value"></span></div>
+<div id="spot-status"></div>
+<div id="vision-tip" hidden>Tired survivors glow orange · Exhausted survivors glow red</div>
+<div id="ability-hint"></div><div id="aim-help" hidden>Right-drag or use arrow keys to aim</div></div>
+<canvas id="radar" width="192" height="192" aria-label="Map showing you in white, allies in teal, and your objective in amber"></canvas>
+<div id="notice" role="status"></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="shop" hidden><label>Buy equipment <select id="shop-items"></select></label><button id="purchase">Buy</button> <button id="close-shop">Close</button></div>
+<pre id="standings" hidden></pre>
+</div>
+<p id="failure" role="alert" hidden></p>
+<!-- PORTABLE_GAME -->
+</body>
+</html>

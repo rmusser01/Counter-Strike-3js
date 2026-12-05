@@ -9,29 +9,31 @@ export class KillFeed {
         this.#element = killFeedElement
     }
 
-    showKill(playerCulprit, playerDead, wasHeadshot, playerMe, killedItemId) {
+    showKill(playerCulprit, playerDead, wasHeadshot, playerMe, killedItemId, deathmatch, zombieAlarm) {
         let killedByBomb = false
-        this.#scoreBoard.updatePlayerIsDead(playerDead)
-        if (playerCulprit.id === playerDead.id) { // suicide
-            if (killedItemId === ItemId.SolidSurface) {
-                this.#scoreBoard.updatePlayerKills(playerDead, -1)
-            } else if (killedItemId === ItemId.Bomb) {
-                killedByBomb = true
+        if (!deathmatch) {
+            this.#scoreBoard.updatePlayerIsDead(playerDead)
+            if (playerCulprit.id === playerDead.id) { // suicide
+                if (killedItemId === ItemId.SolidSurface) {
+                    this.#scoreBoard.updatePlayerKills(playerDead, -1)
+                } else if (killedItemId === ItemId.Bomb) {
+                    killedByBomb = true
+                }
+            } else if (playerCulprit.isAttacker === playerDead.isAttacker) { // team kill
+                this.#scoreBoard.updatePlayerKills(playerCulprit, -1)
+            } else {
+                this.#scoreBoard.updatePlayerKills(playerCulprit, 1)
             }
-        } else if (playerCulprit.isAttacker === playerDead.isAttacker) { // team kill
-            this.#scoreBoard.updatePlayerKills(playerCulprit, -1)
-        } else {
-            this.#scoreBoard.updatePlayerKills(playerCulprit, 1)
         }
 
         const culprit = document.createElement('span')
-        const culpritOnMyTeam = (playerCulprit.isAttacker === playerMe.isAttacker)
+        const culpritOnMyTeam = deathmatch ? playerCulprit.id === playerMe.id : playerCulprit.isAttacker === playerMe.isAttacker
         culprit.classList.add(culpritOnMyTeam ? 'team-me' : 'team-opponent')
         culprit.innerText = killedByBomb ? ItemIdToIcon[ItemId.Bomb] : this.#scoreBoard.getPlayerName(playerCulprit, playerMe)
 
         const dead = document.createElement('span')
-        const deadOnyMyTeam = (playerDead.isAttacker === playerMe.isAttacker)
-        dead.classList.add(deadOnyMyTeam ? 'team-me' : 'team-opponent')
+        const deadOnMyTeam = deathmatch ? playerDead.id === playerMe.id : playerDead.isAttacker === playerMe.isAttacker
+        dead.classList.add(deadOnMyTeam ? 'team-me' : 'team-opponent')
         dead.innerText = this.#scoreBoard.getPlayerName(playerDead, playerMe)
 
         const parentElement = this.#element
@@ -47,7 +49,10 @@ export class KillFeed {
         }
         let headshot = (wasHeadshot ? ' ⌖' : '')
         line.append(culprit)
-        line.append(` ${ItemIdToIcon[killedItemId]}${headshot} `)
+        const weapon = zombieAlarm && playerCulprit.isAttacker && killedItemId === ItemId.Knife
+            ? 'Claws'
+            : ItemIdToIcon[killedItemId]
+        line.append(` ${weapon}${headshot} `)
         line.append(dead)
         row.append(line)
         parentElement.append(row)
