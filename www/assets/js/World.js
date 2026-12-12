@@ -4,6 +4,7 @@ import {RGBELoader} from "three/addons/loaders/RGBELoader.js"
 import {ModelRepository} from "./ModelRepository.js"
 import {HostageRescueView} from "./HostageRescueView.js"
 import {ZombieAlarmView} from "./ZombieAlarmView.js"
+import {lightAlarmScene, setAlarmVision, wearMap} from "./AlarmEnvironment.js"
 import {ZombieAlarmCharacters, createZombieClaws} from "./ZombieAlarmCharacters.js"
 import {SoftwareFramePacer} from "./SoftwareFramePacer.js"
 import {SoftwarePlayerModels} from "./SoftwarePlayerModels.js"
@@ -46,7 +47,7 @@ export class World {
         this.#raycaster = new THREE.Raycaster()
     }
 
-    async init(map, setting) {
+    async init(map, setting, alarm = false) {
         const scene = new THREE.Scene()
         scene.name = 'MainScene'
         scene.background = new THREE.Color(map.layout ? 0xcbdde7 : 0xdadada)
@@ -90,10 +91,10 @@ export class World {
             new RGBELoader().load('./resources/img/kloofendal_48d_partly_cloudy_puresky_1k.hdr', (texture) => {
                 texture.mapping = THREE.EquirectangularReflectionMapping
                 texture.toneMapped = true
-                if (!this.#zombieAlarm) scene.background = texture
+                if (!alarm && !this.#zombieAlarm) scene.background = texture
                 scene.environment = texture
-                scene.environmentIntensity = this.#zombieAlarm ? 0.24 : 0.5
-                scene.backgroundRotation.set(0, 1.2, 0)
+                scene.environmentIntensity = alarm || this.#zombieAlarm ? 0.18 : 0.5
+                if (!alarm && !this.#zombieAlarm) scene.backgroundRotation.set(0, 1.2, 0)
                 scene.environmentRotation.set(0, 0.9, 0)
             })
             renderer.shadowMap.enabled = true
@@ -109,10 +110,11 @@ export class World {
         const anisotropy = Math.min(setting.getAnisotropicFiltering(), renderer.capabilities.getMaxAnisotropy())
         try {
             const [, players] = await Promise.all([
-                this.#modelRepository.init(scene, renderer, map),
+                this.#modelRepository.init(scene, renderer, map, alarm),
                 softwareRendering ? SoftwarePlayerModels.load() : null,
             ])
             this.#softwarePlayers = players
+            if (alarm) lightAlarmScene(scene)
             scene.traverse((object) => {
                 if (!object.isMesh) return
                 if (object.layers.isEnabled(Utils.LAYER_WORLD)) {
@@ -138,6 +140,7 @@ export class World {
     dispose() {
         this.updateHostageRescue(null)
         this.#zombieAlarm?.dispose()
+        this.#scene.background?.dispose?.()
         this.#zombieAlarmCharacters?.dispose()
         this.#zombieClaws?.dispose()
         window.removeEventListener('resize', this.#resize)
@@ -209,33 +212,19 @@ export class World {
 
     updateZombieAlarm(field, zombieVision, barricades, spots, furniture, payloadHolder) {
         if (!this.#zombieAlarm) {
-            this.#zombieAlarm = new ZombieAlarmView(this.#scene)
-            this.#scene.background = new THREE.Color()
-            this.#scene.fog = new THREE.Fog(0x273743, 700, 4100)
-            this.#scene.environmentIntensity = 0.24
-            this.#scene.traverse((object) => {
-                if (object.isDirectionalLight) {
-                    object.color.setHex(0xc3d3de)
-                    object.intensity = 1.32
-                } else if (object.isHemisphereLight || object.isAmbientLight) {
-                    object.color.setHex(0x91aabd)
-                    object.intensity = 1.05
-                }
-            })
+            this.#zombieAlarm = new ZombieAlarmView(this.#scene, wearMap())
+            if (!this.#scene.fog) lightAlarmScene(this.#scene)
         }
         if (this.#zombieAlarmVision !== zombieVision) {
             this.#zombieAlarmVision = zombieVision
-            const sky = zombieVision ? 0x3d5149 : 0x273743
-            this.#scene.background.setHex(sky)
-            this.#scene.fog.color.setHex(sky)
-            this.#scene.fog.far = zombieVision ? 5150 : 4100
+            setAlarmVision(this.#scene, zombieVision)
         }
         this.#zombieAlarm.update(field, barricades, spots, furniture, payloadHolder)
     }
 
     showZombieClaws(carrier) {
         if (!this.#zombieClaws) {
-            this.#zombieClaws = createZombieClaws()
+            this.#zombieClaws = createZombieClaws(wearMap(true))
             this.#camera.getObjectByName('pov-item').add(this.#zombieClaws.group)
         }
         this.#zombieClaws.setCarrier(carrier)

@@ -1,5 +1,9 @@
 # License
 
+### zombie-alarm.jpg
+
+Rendered in Three.js from this project's Switchyard layout, procedural night sky and Zombie-Alarm character models.
+
 #### kloofendal_48d_partly_cloudy_puresky_1k.hdr (CC0)
 
 by **Greg Zaal** (original) and **Jarod Guest** (Sky edits) from https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky

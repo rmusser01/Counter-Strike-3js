@@ -27,6 +27,57 @@ button:hover,button:focus-visible {background:#ffe0af} #hud {position:fixed;inse
 #reticle {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:22px monospace;color:white}
 #radar {position:absolute;right:16px;bottom:16px;width:clamp(88px,15vw,160px);height:auto;background:#253135;border:1px solid #a5b4a8}
 #failure {position:fixed;left:5%;bottom:4%;padding:12px;background:#521f1b} @media(max-height:500px){.panel{bottom:12px;padding:14px 18px}.controls{font-size:.78rem}}
+#location {display:none}
+.alarm {--gold:#ffbf47;--edge:clamp(10px,2vw,26px);--radar:clamp(96px,20vmin,175px);font:14px/1.4 Tahoma,Arial,sans-serif}
+.alarm .panel {width:min(410px,calc(100% - 32px));background:#424a39f7;border:2px solid;border-color:#919981 #22281d #22281d #919981;padding:18px 23px 23px;box-shadow:4px 6px 0 #080d0d70}
+.alarm #view:after {content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#0b0d12ba,transparent 75%)}
+.alarm:has(#menu[hidden]) #view:after {display:none}
+.alarm #mode-label {font-size:12px;color:#f9c065;border-bottom:1px solid #89947a;padding-bottom:10px}
+.alarm h1 {font:700 clamp(30px,5vw,43px)/1.05 Arial,sans-serif;letter-spacing:-.04em;margin:16px 0 20px;color:#f1eedb}
+.alarm .choice {display:grid;grid-template-columns:25% 75%;align-items:center;color:#eceddf}
+.alarm :is(select,button) {border:1px solid;border-color:#a4ab92 #22281d #22281d #a4ab92;border-radius:0;background:#535f49;color:#fffee9;padding:7px 12px;font:inherit}
+.alarm select {background:#333a2b;border-color:#1b2017 #7d856c #7d856c #1b2017}
+.alarm button {font-weight:bold;min-width:140px;color:#ffc359}
+.alarm button:is(:hover,:focus-visible) {background:#67725c;color:white}
+.alarm #brief {margin:16px 0 12px;color:#ffcf79}
+.alarm .controls {font:13px/1.6 Tahoma,Arial,sans-serif;color:#d3d9c7;margin-bottom:16px}
+.alarm #hud {--readout:clamp(21px,4vmin,34px);font-weight:bold;color:#ffde8d;text-shadow:1px 1px 2px #000,0 1px 5px #000;box-shadow:inset 0 0 17vmin #0c0e1a8c;background:linear-gradient(0deg,#080909ab,transparent 19%,transparent 79%,#08090973)}
+.alarm #hud.infected {--gold:#ff994d;box-shadow:inset 0 0 20vmin #351014bf;background:linear-gradient(0deg,#0a0b06d1,transparent 24%,#96ff680d 70%,#0715046e)}
+.alarm #radar {top:var(--edge);left:var(--edge);width:var(--radar);border-radius:50%;opacity:.88;outline:2px solid #070f09aa;border-color:#88b982}
+.alarm #location {display:block;position:absolute;top:calc(var(--edge) + var(--radar) + 6px);left:var(--edge);text-align:center;width:var(--radar);color:#c0e8ac;font-size:13px}
+.alarm :is(#clock,#mission,.bottom) {background:none;padding:0}
+.alarm #mission {top:var(--edge);left:auto;right:var(--edge);text-align:right;max-width:calc(100% - var(--radar) - 4 * var(--edge))}
+.alarm #stage {font:700 12px/1.4 Tahoma,sans-serif;letter-spacing:.055em;color:var(--gold)}
+.alarm #objective {font-size:clamp(14px,2.2vmin,19px);color:#fff3ce}
+.alarm #reticle {font-size:0;width:24px;height:24px;color:#62ff50;filter:drop-shadow(0 0 1px black)}
+.alarm #reticle:before,.alarm #reticle:after {content:'';position:absolute;top:11px;height:2px;width:100%;background:linear-gradient(to right,currentColor 35%,transparent 35% 65%,currentColor 65%)}
+.alarm #reticle:after {transform:rotate(90deg)}
+.alarm .bottom {display:contents}
+.alarm .bottom br {display:none}
+.alarm :is(#clock,#vitals,#ammo) {position:absolute;top:auto;bottom:var(--edge);font:900 var(--readout)/1 Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:-.035em}
+.alarm #clock {left:50%;right:auto;transform:translateX(-50%)}
+.alarm #clock:before {content:"";display:inline-block;width:.6em;height:.6em;margin-right:.28em;background:linear-gradient(currentColor,currentColor) 50% 20%/.08em 45% no-repeat,linear-gradient(currentColor,currentColor) 75% 50%/35% .08em no-repeat;border:.08em solid;border-radius:50%;vertical-align:-.025em}
+.alarm #vitals {left:var(--edge)}
+.alarm #vitals:before {content:"";display:inline-block;background:currentColor;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);width:.76em;height:.76em;margin-right:.3em}
+.alarm #hud .critical,.alarm #condition {color:#ff6945}
+.alarm #ammo {right:var(--edge);text-transform:uppercase}
+.alarm #weapon {position:absolute;right:var(--edge);bottom:calc(var(--edge) + var(--readout) + 5px);color:var(--gold);font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.alarm :is(#feed,#stamina) {position:absolute;left:var(--edge);bottom:calc(var(--edge) + var(--readout) + 5px);font-size:13px;text-transform:uppercase}
+.alarm :is(#feed-meter,#stamina-meter) {width:clamp(48px,10vw,116px);height:10px;margin:0 4px;appearance:none;accent-color:var(--gold);mask:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%)}
+.alarm progress::-webkit-progress-bar {background:#271e15}
+.alarm progress::-webkit-progress-value {background:var(--gold)}
+.alarm :is(#ability-hint,#vision-tip,#condition,#aim-help,#spot-status) {position:absolute;left:var(--edge);font-size:clamp(11px,1.7vmin,14px);bottom:calc(var(--edge) + var(--readout) + 31px)}
+.alarm :is(#vision-tip,#condition) {bottom:calc(var(--edge) + var(--readout) + 51px)}
+.alarm #spot-status {bottom:calc(var(--edge) + var(--readout) + 71px)}
+.alarm #aim-help {bottom:calc(var(--edge) + var(--readout) + 6px);left:50%;transform:translateX(-50%);color:#fff3ce;white-space:nowrap}
+.alarm #notice {bottom:24%;color:#ffdb7d}
+.alarm #team-voice {bottom:calc(var(--edge) + var(--readout) + 36px);background:#303929e6}
+@media(max-width:720px){
+    .alarm #aim-help {bottom:32%;font-size:11px}
+    .alarm #hud {font-size:12px}
+    .alarm #stage,.alarm :is(#stamina,#feed,#weapon) {font-size:10px}
+    .alarm .panel {left:16px;bottom:5vh;padding:14px;max-height:90vh}
+}
 </style>
 </head>
 <body>
@@ -49,13 +100,15 @@ button:hover,button:focus-visible {background:#ffe0af} #hud {position:fixed;inse
 <div id="mission"><span class="label" id="stage"></span><strong id="objective"></strong></div>
 <div id="clock"></div>
 <div id="reticle" aria-hidden="true">+</div>
-<div class="bottom"><strong id="vitals"></strong><br><span id="weapon"></span>
+<div class="bottom"><strong id="vitals" aria-label="Health"></strong><br><span id="weapon"></span>
+<div id="ammo"></div><div id="condition"></div>
 <div id="stamina"><label><span id="stamina-label">Stamina</span> <progress id="stamina-meter" max="100" value="100"></progress></label> <span id="stamina-value"></span></div>
 <div id="feed" hidden><label>Feed <progress id="feed-meter" max="100" value="50"></progress></label> <span id="feed-value"></span></div>
 <div id="spot-status"></div>
 <div id="vision-tip" hidden>Tired survivors glow orange · Exhausted survivors glow red</div>
 <div id="ability-hint"></div><div id="aim-help" hidden>Right-drag or use arrow keys to aim</div></div>
 <canvas id="radar" width="192" height="192" aria-label="Map showing you in white, allies in teal, and your objective in amber"></canvas>
+<div id="location"></div>
 <div id="notice" role="status"></div>
 <div id="flash" aria-hidden="true"></div>
 <div id="shop" hidden><label>Buy equipment <select id="shop-items"></select></label><button id="purchase">Buy</button> <button id="close-shop">Close</button></div>

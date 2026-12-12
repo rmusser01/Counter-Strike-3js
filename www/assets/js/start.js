@@ -48,7 +48,8 @@ export async function launchGame(canvasParent, elementHud, settingString, joinUr
             showLobbyStatus(`Loading map “${mapName}”…`)
         }
         const [map] = await Promise.all([loadMapDefinition(mapName), loadWeaponCatalog()])
-        const canvas = await world.init(map, setting)
+        const alarm = url.pathname.startsWith('/play/zombie-alarm/')
+        const canvas = await world.init(map, setting, alarm)
 
         const lifecycle = new AbortController()
         let pointerLock, frameId, loginTimeout
@@ -78,7 +79,7 @@ export async function launchGame(canvasParent, elementHud, settingString, joinUr
         pointerLock = new PointerLockControls(world.getCamera(), canvasParent)
         pointerLock.pointerSpeed = setting.getSensitivity()
         hud.injectDependency(game)
-        hud.createHud(elementHud, map, setting)
+        hud.createHud(elementHud, map, setting, alarm)
         control.init(canvasParent, pointerLock, setting, lifecycle.signal, elementHud.querySelector('#scoreboard'))
         game.setDependency(pointerLock, setting, action)
         const captureButton = elementHud.querySelector('#mouse-capture button')

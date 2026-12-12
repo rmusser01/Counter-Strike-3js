@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import {Utils} from './Utils.js'
 import {BOX_COLORS} from './MapLayoutFormat.js'
+import {createAlarmLayout, stadiumSurface} from './AlarmEnvironment.js'
 
 function mapCanvas(size, resolution, background) {
     const canvas = document.createElement('canvas')
@@ -28,8 +29,8 @@ function paintSites(context, layout, radar) {
     }
 }
 
-export function createLayoutRadar(layout) {
-    const {canvas, context} = mapCanvas(layout.size, 512, '#232e33')
+export function createLayoutRadar(layout, alarm = false) {
+    const {canvas, context} = mapCanvas(layout.size, 512, alarm ? '#1e301b' : '#232e33')
     if (layout.polygons) {
         const boundary = new Set(layout.boundaryPolygons)
         for (const [index, face] of layout.polygons.entries()) {
@@ -40,7 +41,7 @@ export function createLayoutRadar(layout) {
                 else context.lineTo(x, layout.size - z)
             })
             context.closePath()
-            context.fillStyle = '#596268'
+            context.fillStyle = alarm ? '#5d8050' : '#596268'
             context.fill()
             context.strokeStyle = '#31383b'
             context.lineWidth = 13
@@ -49,7 +50,7 @@ export function createLayoutRadar(layout) {
     }
     paintSites(context, layout, true)
     for (const [x, , z, width, , depth, style] of layout.boxes) {
-        context.fillStyle = '#' + BOX_COLORS[style].toString(16).padStart(6, '0')
+        context.fillStyle = alarm ? '#6b995e' : '#' + BOX_COLORS[style].toString(16).padStart(6, '0')
         context.fillRect(x, layout.size - z - depth, width, depth)
     }
     return canvas
@@ -115,7 +116,8 @@ export function polygonGeometry(polygons) {
     return geometry
 }
 
-export function createLayoutScene(layout) {
+export function createLayoutScene(layout, alarm = false) {
+    if (alarm && !layout.polygons?.length) return createAlarmLayout(layout)
     const scene = new THREE.Group()
     scene.name = layout.title
     const size = layout.size
@@ -124,7 +126,8 @@ export function createLayoutScene(layout) {
         // Boundary faces include the invisible sky and clip brushes in the Blender source.
         const boundary = new Set(layout.boundaryPolygons)
         const geometry = polygonGeometry(layout.polygons.filter((_,i) => !boundary.has(i)))
-        const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({color:0xb4a58a, roughness:0.99, side:THREE.DoubleSide}))
+        const material = alarm ? stadiumSurface(geometry) : new THREE.MeshStandardMaterial({color:0xb4a58a, roughness:0.99, side:THREE.DoubleSide})
+        const mesh = new THREE.Mesh(geometry, material)
         mesh.receiveShadow = mesh.castShadow = true
         mesh.layers.enable(Utils.LAYER_WORLD)
         scene.add(mesh)

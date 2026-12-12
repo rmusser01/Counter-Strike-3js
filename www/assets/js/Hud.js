@@ -622,7 +622,7 @@ export class HUD {
         }
     }
 
-    createHud(elementHud, map, setting) {
+    createHud(elementHud, map, setting, alarm = false) {
         if (this.#elements.score) {
             throw new Error("HUD already created")
         }
@@ -700,15 +700,17 @@ export class HUD {
                     <div data-alarm="objective"></div>
                     <div data-alarm="delivery"></div>
                     <div data-alarm="hint"></div>
-                    <div class="alarm-feed hidden">
-                        <span id="alarm-resource-label">Feed</span>
-                        <meter min="0" max="100" aria-labelledby="alarm-resource-label"></meter>
-                        <span class="alarm-feed-value" aria-hidden="true">0 / 100</span>
+                    <div class="alarm-tips">
+                        <div class="alarm-feed hidden">
+                            <span id="alarm-resource-label">Feed</span>
+                            <meter min="0" max="100" aria-labelledby="alarm-resource-label"></meter>
+                            <span class="alarm-feed-value" aria-hidden="true">0 / 100</span>
+                        </div>
+                        <div data-alarm="fatigueHint"></div>
+                        <div data-alarm="ammoHint"></div>
+                        <div data-alarm="ability"></div>
+                        <div data-alarm="horde"></div>
                     </div>
-                    <div data-alarm="fatigueHint"></div>
-                    <div data-alarm="ammoHint"></div>
-                    <div data-alarm="ability"></div>
-                    <div data-alarm="horde"></div>
                 </div>
                 <div id="message-top"></div>
                 <div id="message-bottom"></div>
@@ -784,9 +786,14 @@ export class HUD {
 
         const crosshair = this.#elements.cross
         crosshair.innerText = setting.getCrosshairSymbol()
-        setting.addUpdateCallback('crosshairColor', (newValue) => crosshair.style.color = newValue)
+        const styleCrosshair = (color, size) => {
+            crosshair.classList.toggle('default-reticle', setting.getCrosshairSymbol() === '✛' && color === '#d31b1b' && size === 40)
+            crosshair.style.color = color
+            crosshair.style.fontSize = size + 'px'
+        }
+        setting.addUpdateCallback('crosshairColor', color => styleCrosshair(color, setting.getCrosshairSize()))
         setting.update('crosshairColor', setting.getCrosshairColor())
-        setting.addUpdateCallback('crosshairSize', (newValue) => crosshair.style.fontSize = newValue + 'px')
+        setting.addUpdateCallback('crosshairSize', size => styleCrosshair(setting.getCrosshairColor(), size))
         setting.update('crosshairSize', setting.getCrosshairSize())
 
         const game = this.#game
@@ -810,7 +817,7 @@ export class HUD {
             setting.update('radarZoom', setting.getRadarZoom())
         }
         if (map.layout) {
-            prepareRadar(createLayoutRadar(map.layout))
+            prepareRadar(createLayoutRadar(map.layout, alarm))
         } else {
             const radarImage = new Image()
             radarImage.onload = () => prepareRadar(radarImage)

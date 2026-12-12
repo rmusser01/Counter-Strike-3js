@@ -37,8 +37,8 @@ export class ModelRepository {
         return this.#textureLoader.loadAsync(url)
     }
 
-    async #loadMap(map) {
-        if (map.layout) return createLayoutScene(map.layout)
+    async #loadMap(map, alarm) {
+        if (map.layout) return createLayoutScene(map.layout, alarm)
 
         return this.#loadModel(`./resources/map/${map.name}.glb`).then((model) => {
             model.scene.matrixAutoUpdate = false
@@ -181,7 +181,7 @@ export class ModelRepository {
         return model.clone()
     }
 
-    async init(scene, renderer, map = null) {
+    async init(scene, renderer, map = null, alarm = false) {
         const ktx2Loader = new KTX2Loader()
         ktx2Loader.setTranscoderPath('assets/threejs/libs/basis/')
         ktx2Loader.detectSupport(renderer)
@@ -189,7 +189,7 @@ export class ModelRepository {
 
         const self = this
         const promises = []
-        map && promises.push(this.#loadMap(map).then((model) => scene.add(model)))
+        map && promises.push(this.#loadMap(map, alarm).then((model) => scene.add(model)))
 
         promises.push(this.#loadModel('./resources/model/player.glb').then((model) => {
             model.scene.traverse(function (object) {
