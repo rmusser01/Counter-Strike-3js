@@ -1,8 +1,10 @@
 import * as THREE from 'three'
 import {createLayoutScene, createLayoutRadar} from '../../www/assets/js/LayoutScene.js'
+import {lightAlarmScene, setAlarmVision, wearMap} from '../../www/assets/js/AlarmEnvironment.js'
 import {fatigueColors, fatigueLevel} from '../../www/assets/js/ZombieAlarmFatigue.js'
 import {ZombieAlarmView} from '../../www/assets/js/ZombieAlarmView.js'
 import {HostageRescueView} from '../../www/assets/js/HostageRescueView.js'
+import {alarmFigure, poseFigure, alarmHands} from './AlarmModels.mjs'
 
 const byId = id => document.getElementById(id)
 const palette = new Map()
@@ -16,19 +18,19 @@ function box(parent, color, x, y, z, w, h, d) {
     return mesh
 }
 
-function figure(zombie) {
+function practiceFigure() {
     const actor = new THREE.Group()
-    const coat = zombie ? 0x974d45 : 0x247d79
-    const skin = zombie ? 0xa0b194 : 0xc69672
+    const coat = 0x247d79
+    const skin = 0xc69672
     box(actor, coat, 0, 110, 0, 62, 75, 37).name = 'jacket'
     box(actor, skin, 0, 166, 0, 36, 39, 33)
-    box(actor, zombie ? 0x54443d : 0x37494a, 0, 188, 0, 39, 10, 36)
+    box(actor, 0x37494a, 0, 188, 0, 39, 10, 36)
     for (const side of [-1, 1]) {
         box(actor, 0x354445, side * 17, 40, 0, 24, 76, 29)
         box(actor, coat, side * 36, 123, -10, 17, 22, 43)
         box(actor, skin, side * 36, 123, -36, 15, 18, 20)
     }
-    if (!zombie) box(actor, 0x253236, 36, 134, -55, 10, 12, 30)
+    box(actor, 0x253236, 36, 134, -55, 10, 12, 30)
     return actor
 }
 
@@ -42,6 +44,7 @@ export async function launch(layouts, createWorkerURL, shop) {
     const lobbyPath = location.protocol === 'file:' ? null : query.get('lobby')
     const gameMode = query.get('mode') ?? 'zombie-alarm-objective'
     const alarm = gameMode.startsWith('zombie-alarm')
+    document.body.classList.toggle('alarm', alarm)
     const escape = gameMode === 'zombie-alarm-objective'
     const mapId = query.get('map') ?? (escape ? 'switchyard' : 'depot')
     if (!Object.hasOwn(layouts,mapId) && location.protocol !== 'file:' && /^[a-z][a-z0-9-]*$/.test(mapId)) {
@@ -77,19 +80,24 @@ export async function launch(layouts, createWorkerURL, shop) {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xa4bdc0)
     scene.fog = new THREE.Fog(0xa4bdc0, 2600, 6100)
-    scene.add(createLayoutScene(layout))
+    scene.add(createLayoutScene(layout, alarm))
+    if (alarm) lightAlarmScene(scene)
     const camera = new THREE.PerspectiveCamera(72, 1, 2, 12000)
     camera.rotation.order = 'YXZ'
     scene.add(camera)
+    const finish = alarm ? wearMap() : null
+    const hands = alarm ? alarmHands(camera, finish, wearMap(true)) : null
     const gun = new THREE.Group()
-    box(gun, 0x30383a, 0, 0, -6, 7, 8, 24)
-    box(gun, 0x202a2b, 0, -7, 0, 6, 12, 9)
-    box(gun, 0xc49a79, 0, -11, 6, 8, 8, 18)
-    gun.position.set(17, -16, -37)
-    gun.visible = false
-    camera.add(gun)
+    if (!alarm) {
+        box(gun, 0x30383a, 0, 0, -6, 7, 8, 24)
+        box(gun, 0x202a2b, 0, -7, 0, 6, 12, 9)
+        box(gun, 0xc49a79, 0, -11, 6, 8, 8, 18)
+        gun.position.set(17, -16, -37)
+        gun.visible = false
+        camera.add(gun)
+    }
 
-    const field = new ZombieAlarmView(scene)
+    const field = new ZombieAlarmView(scene, finish)
     let hostages
     if (gameMode === 'hostage') {
         const [x,z,width,depth] = layout.buyZones.defenders
@@ -98,8 +106,9 @@ export async function launch(layouts, createWorkerURL, shop) {
     const marker = new THREE.Mesh(new THREE.OctahedronGeometry(25), new THREE.MeshBasicMaterial({color:0xffbf59}))
     marker.visible = false
     scene.add(marker)
-    const radarBase = createLayoutRadar(layout)
+    const radarBase = createLayoutRadar(layout, alarm)
     const radar = byId('radar').getContext('2d')
+    byId('location').textContent = layout.title
     const figures = new Map()
     const props = new Map()
     function drawEquipment(frame) {
@@ -132,11 +141,28 @@ export async function launch(layouts, createWorkerURL, shop) {
     const glow = Object.fromEntries(Object.entries(fatigueColors).map(([level, color]) =>
         [level, new THREE.MeshBasicMaterial({color})]))
     function drawRadar(frame) {
-        const scale = 192 / layout.size
-        radar.drawImage(radarBase, 0, 0, 192, 192)
+        const span = alarm ? 132 : 192
+        const scale = span / layout.size
+        radar.save()
+        if (alarm) {
+            radar.fillStyle = '#101f14'
+            radar.fillRect(0,0,192,192)
+            radar.translate(30,30)
+        }
+        radar.drawImage(radarBase, 0, 0, span, span)
+        if (alarm) {
+            radar.strokeStyle = '#a9ff9140'
+            radar.beginPath()
+            radar.arc(66,66,56,0,Math.PI*2)
+            radar.moveTo(-30,66)
+            radar.lineTo(162,66)
+            radar.moveTo(66,-30)
+            radar.lineTo(66,162)
+            radar.stroke()
+        }
         function dot(p, color, radius) {
             radar.beginPath()
-            radar.arc(p.x * scale, 192 - p.z * scale, radius, 0, 2 * Math.PI)
+            radar.arc(p.x * scale, span - p.z * scale, radius, 0, 2 * Math.PI)
             radar.fillStyle = color
             radar.fill()
         }
@@ -146,16 +172,21 @@ export async function launch(layouts, createWorkerURL, shop) {
             if (actor.hp && (actor.id === playerId || gameMode !== 'deathmatch' && (actor.isAttacker ?? actor.zombie) === (me.isAttacker ?? me.zombie))) dot(actor, actor.id === playerId ? '#fff' : '#56d5ce', 3.4)
         }
         for (const spot of frame.spotted) dot(frame.players[spot.id], '#ff65c1', 4)
-        const x = me.x * scale, y = 192 - me.z * scale
+        const x = me.x * scale, y = span - me.z * scale
         radar.beginPath()
         radar.moveTo(x, y)
         radar.lineTo(x + Math.sin(yaw) * 10, y - Math.cos(yaw) * 10)
         radar.strokeStyle = '#fff'
         radar.stroke()
+        radar.restore()
     }
     function sceneState(frame) {
         const me = frame.players[playerId]
         const hunting = mode === 'playing' && me.hp > 0 && me.zombie
+        if (alarm) {
+            setAlarmVision(scene, hunting)
+            hud.classList.toggle('infected', hunting)
+        }
         for (const [id, model] of figures) {
             if (!frame.players[id]) {
                 scene.remove(model)
@@ -165,9 +196,9 @@ export async function launch(layouts, createWorkerURL, shop) {
         for (const actor of frame.players) {
             if (actor.id === playerId) continue
             let model = figures.get(actor.id)
-            if (!model || model.userData.zombie !== actor.zombie) {
+            if (!model || model.userData.zombie !== actor.zombie || alarm && model.userData.carrier !== !!actor.carrier) {
                 if (model) scene.remove(model)
-                model = figure(actor.zombie)
+                model = alarm ? alarmFigure(actor) : practiceFigure()
                 if (!actor.zombie) {
                     const mark = new THREE.Mesh(spotGeometry, spotMaterial)
                     mark.name = 'horde-spot'
@@ -179,15 +210,16 @@ export async function launch(layouts, createWorkerURL, shop) {
                 scene.add(model)
                 figures.set(actor.id, model)
             }
+            const level = hunting && actor.hp > 0 && !actor.zombie ? fatigueLevel(actor.stamina) : null
+            if (alarm) poseFigure(model, actor, glow[level])
             model.position.set(actor.x, (actor.y ?? 0)+(actor.air ?? 0), -actor.z)
             model.scale.y = actor.crouch ? .7 : 1
             model.rotation.y = -actor.yaw
             model.visible = !!actor.hp
             if (!actor.zombie) {
-                const level = hunting && actor.hp > 0 ? fatigueLevel(actor.stamina) : null
                 const opposing = !alarm && (gameMode === 'deathmatch' || me.isAttacker !== actor.isAttacker)
                 if (opposing && !palette.has(0x974d45)) palette.set(0x974d45,new THREE.MeshStandardMaterial({color:0x974d45}))
-                model.getObjectByName('jacket').material = glow[level] ?? palette.get(opposing ? 0x974d45 : 0x247d79)
+                if (!alarm) model.getObjectByName('jacket').material = palette.get(opposing ? 0x974d45 : 0x247d79)
                 model.getObjectByName('horde-spot').visible = hunting && frame.spotted.some(s => s.id === actor.id)
             }
         }
@@ -199,7 +231,8 @@ export async function launch(layouts, createWorkerURL, shop) {
         field.update({objective, supplies}, frame.barricades ?? [], [], furniture, figures.get(frame.holder))
         hostages?.update(frame.hostages.map(h => ({...h,position:h})),playerId)
         if (!alarm) drawEquipment(frame)
-        marker.visible = !!frame.objective
+        // Zombie-Alarm stations, dropped items and receivers have their own beacons.
+        marker.visible = !!frame.objective && !alarm
         if (frame.objective) marker.position.set(frame.objective.x, (frame.objective.y ?? 0)+210, -frame.objective.z)
         drawRadar(frame)
     }
@@ -293,8 +326,16 @@ export async function launch(layouts, createWorkerURL, shop) {
         byId('objective').textContent = escape ? (me.zombie ? 'Stop the survivors before extraction' : data.objective?.label ?? 'Extracted')
             : me.zombie ? 'Infect the survivors' : 'Survive until time expires'
         byId('clock').textContent = clock(data.remaining)
-        byId('vitals').textContent = me.hp ? me.hp + ' HP' + (me.turnSeconds ? ' · Turning in ' + me.turnSeconds + 's' : '') : 'Respawning as a zombie…'
-        byId('weapon').textContent = me.zombie ? 'Claws' : me.gun.toUpperCase() + '   ' + me.ammo + ' / ' + me.reserve + (me.reloadAt ? ' · Reloading' : '')
+        if (alarm) {
+            byId('vitals').textContent = me.hp ?? 0
+            byId('vitals').classList.toggle('critical', me.hp <= 25)
+            byId('condition').textContent = !me.hp ? 'Respawning as a zombie…' : me.turnSeconds ? 'Turning in ' + me.turnSeconds + 's' : ''
+            byId('weapon').textContent = me.zombie ? (me.carrier ? 'Carrier' : 'Zombie') : me.reloadAt ? 'Reloading' : me.gun
+            byId('ammo').textContent = me.zombie ? 'Claws' : me.gun === 'knife' ? 'Melee' : me.ammo + ' | ' + me.reserve
+            byId('clock').classList.toggle('critical', data.remaining <= 10)
+        } else {
+            byId('weapon').textContent = me.gun.toUpperCase() + '   ' + me.ammo + ' / ' + me.reserve + (me.reloadAt ? ' · Reloading' : '')
+        }
         byId('stamina').hidden = !me.hp || me.zombie
         byId('feed').hidden = !me.hp || !me.zombie
         byId('vision-tip').hidden = !me.hp || !me.zombie
@@ -320,7 +361,7 @@ export async function launch(layouts, createWorkerURL, shop) {
         const meal = me.hp && me.meal
         byId('notice').textContent = data.result || (data.freezeSeconds ? 'Round starts in ' + data.freezeSeconds + 's' : '') || (meal ? (meal.marked ? 'Marked hit' : 'Claw hit') + ' · +' + meal.feed + ' feed'
             + (meal.health ? ' · +' + meal.health + ' HP' : '') : data.note)
-        gun.visible = mode === 'playing' && !!me.hp && !me.zombie
+        gun.visible = !alarm && mode === 'playing' && !!me.hp && !me.zombie
         if (!alarm) {
             byId('flash').style.opacity = String(Math.min(1,Math.max(0,me.blindUntil-data.elapsed)))
             byId('stage').textContent = round + (gameMode === 'deathmatch' ? 'Free-for-all' : me.isAttacker ? 'Attackers' : 'Defenders')
@@ -445,6 +486,9 @@ export async function launch(layouts, createWorkerURL, shop) {
     window.addEventListener('blur', pause)
     window.addEventListener('pagehide', () => {
         transport.close()
+        field.dispose()
+        hands?.dispose()
+        if (alarm) scene.background.dispose()
         renderer.setAnimationLoop(null)
         renderer.dispose()
     }, {once:true})
@@ -456,8 +500,14 @@ export async function launch(layouts, createWorkerURL, shop) {
     }
     window.addEventListener('resize', resize)
     resize()
-    camera.position.set(layout.size * .74, layout.size * .73, layout.size * .33)
-    camera.lookAt(layout.size / 2, 0, -layout.size / 2)
+    if (alarm) {
+        const [x,z] = layout.spawns.defenders[0]
+        camera.position.set(x, 175, -z)
+        camera.rotation.y = -layout.spawnRotations.defenders * Math.PI / 180 - .25
+    } else {
+        camera.position.set(layout.size * .74, layout.size * .73, layout.size * .33)
+        camera.lookAt(layout.size / 2, 0, -layout.size / 2)
+    }
     let last = performance.now()
     renderer.setAnimationLoop(now => {
         const dt = Math.min(0.1, (now - last) / 1000)
@@ -471,7 +521,9 @@ export async function launch(layouts, createWorkerURL, shop) {
                 145-45*(190-(me.headHeight ?? 190))/50 : (me.headHeight ?? 190)-10
             camera.position.set(me.x,(me.y ?? 0)+(me.air ?? 0)+(me.hp ? eyes : 48),-me.z)
             camera.rotation.set(pitch, -yaw, 0, 'YXZ')
-            kick = Math.max(0, kick - 7 * dt)
+            const moving = keys.has('KeyW') || keys.has('KeyA') || keys.has('KeyS') || keys.has('KeyD')
+            hands?.update(me, kick, Math.sin(now * (moving ? .014 : .002)) * (moving ? .58 : .16))
+            kick = Math.max(0, kick - (me.zombie ? 4 : 7) * dt)
             gun.position.z = -37 + kick * 6
             marker.rotation.y += dt
         }

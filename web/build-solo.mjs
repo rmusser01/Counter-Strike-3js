@@ -9,13 +9,17 @@ const encode = js => 'data:text/javascript;base64,' + Buffer.from(js).toString('
 const three = 'www/assets/threejs/three.min.js'
 const entry = 'web/solo/SwitchyardView.mjs'
 const dependencies = [three, 'www/assets/js/Utils.js', 'www/assets/js/MapLayoutFormat.js',
+    'www/assets/threejs/utils/BufferGeometryUtils.js', 'www/assets/threejs/utils/SkeletonUtils.js',
+    'www/assets/js/AlarmEnvironment.js', 'www/assets/js/ZombieAlarmCharacters.js',
+    'www/assets/js/WeaponModels.js', 'www/assets/js/Enums.js',
     'www/assets/js/LayoutScene.js', 'www/assets/js/ZombieAlarmView.js', 'www/assets/js/HostageRescueView.js',
-    'www/assets/js/ZombieAlarmFatigue.js', entry]
+    'www/assets/js/ZombieAlarmFatigue.js', 'web/solo/AlarmModels.mjs', entry]
 
 // File URLs cannot fetch sibling ES modules. Embed the shipped sources at build time.
 function imports(source, file, resolve) {
     return source.replace(/(\bfrom\s*['"])([^'"]+)(['"])/g, (match, before, name, after) => {
-        const target = name === 'three' ? three : posix.join(posix.dirname(file), name)
+        const target = name === 'three' ? three : name.startsWith('three/addons/') ?
+            name.replace('three/addons/', 'www/assets/threejs/') : posix.join(posix.dirname(file), name)
         return before + resolve(target) + after
     })
 }

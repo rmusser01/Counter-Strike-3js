@@ -56,7 +56,10 @@ export class ZombieAlarmView {
             : new THREE.MeshBasicMaterial({color, toneMapped: false}),
     ]))
 
-    constructor(scene) {
+    constructor(scene, wear = null) {
+        for (const material of Object.values(this.#materials)) {
+            if (material.isMeshStandardMaterial) material.map = wear
+        }
         this.#root.name = 'zombie-alarm-field'
         scene.add(this.#root)
     }
@@ -263,7 +266,8 @@ export class ZombieAlarmView {
         const ring = shape(root, this.#ring, accent, [radius, radius, 1], [0, 2, 0])
         ring.name = 'alarm-ground-ring'
         ring.rotation.x = -Math.PI / 2
-        const beacon = shape(root, this.#beacon, accent, supply ? [7, 10, 7] : [11, 19, 11], [0, supply ? 76 : 151, 0])
+        const beaconSize = kind === 'payload' ? [14, 23, 14] : supply ? [7, 10, 7] : [11, 19, 11]
+        const beacon = shape(root, this.#beacon, accent, beaconSize, [0, kind === 'payload' ? 105 : supply ? 76 : 151, 0])
         beacon.name = 'alarm-prop-beacon'
 
         switch (kind) {
@@ -389,6 +393,7 @@ export class ZombieAlarmView {
     }
 
     dispose() {
+        this.#materials.housing.map?.dispose()
         for (const object of this.#objects.values()) object.removeFromParent()
         this.#root.removeFromParent()
         this.#root.clear()

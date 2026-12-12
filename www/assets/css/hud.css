@@ -937,25 +937,132 @@
 }
 
 #hud .zombie-alarm-active {
-    --alarm-ink: oklch(95% 0.014 169);
-    --alarm-muted: oklch(80% 0.028 198);
-    --alarm-panel: oklch(21% 0.025 213 / 0.94);
-    --alarm-line: oklch(65% 0.05 194 / 0.55);
+    --alarm-ink: #ffe1a2;
+    --alarm-muted: #f2e7c9;
+    --alarm-panel: #14150fb5;
+    --alarm-line: #c3b17a88;
+    --gold: #ffbf47;
+    --edge: clamp(10px,2vw,26px);
     color: var(--alarm-ink);
+    box-shadow: inset 0 0 16vmin #0b0c12a6;
+    text-shadow: 1px 1px 2px #000, 0 1px 5px #000;
+    background: linear-gradient(0deg,#08090999,transparent 18%,transparent 78%,#08090973);
+}
+
+#hud .zombie-alarm-active:has(#zombie-alarm-status:is([data-role="Zombie"],[data-role="Carrier"])) {
+    --gold: #ff994d;
+    box-shadow: inset 0 0 20vmin #351014bf;
+}
+
+#hud .zombie-alarm-active #cross.default-reticle {
+    font-size: 0 !important;
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 0 1px black);
+}
+
+#hud .zombie-alarm-active #cross.default-reticle::before,
+#hud .zombie-alarm-active #cross.default-reticle::after {
+    content: "";
+    position: absolute;
+    top: 11px;
+    height: 2px;
+    width: 100%;
+    background: linear-gradient(to right,#62ff50 35%,transparent 35% 65%,#62ff50 65%);
+}
+
+#hud .zombie-alarm-active #cross.default-reticle::after {
+    transform: rotate(90deg);
+}
+
+#hud .zombie-alarm-active #radar {
+    width: clamp(96px,20vmin,175px);
+    height: clamp(96px,20vmin,175px);
+    margin: var(--edge);
+    border-color: #88b982;
+    background: #101f14;
+    opacity: .9;
+}
+
+#hud .zombie-alarm-active :is(.left,.right) {
+    text-shadow: inherit;
+    padding: 0 var(--edge) var(--edge) 0;
+}
+
+#hud .zombie-alarm-active :is(.health,.ammo) {
+    font: 900 clamp(17px,3.5vmin,30px)/1 Arial,sans-serif;
+    color: var(--gold);
+    background: none;
+    padding: 0;
+}
+
+#hud .zombie-alarm-active .health {
+    margin: 8px 0 0 var(--edge);
+    display: flex;
+    gap: .75em;
+    white-space: nowrap;
+}
+
+#hud .zombie-alarm-active .hp {
+    width: auto;
+    padding: 0;
+}
+
+#hud .zombie-alarm-active .timer {
+    position: absolute;
+    bottom: var(--edge);
+    left: 50%;
+    transform: translateX(-50%);
+    align-items: flex-end;
+    height: auto;
+    width: min(28vw,174px);
+}
+
+#hud .zombie-alarm-active .timer-center {
+    display: flex;
+    flex-direction: column-reverse;
+    background: none;
+}
+
+#hud .zombie-alarm-active #time {
+    color: var(--gold);
+    border: 0;
+    padding: 0;
+    font: 900 clamp(17px,3.5vmin,30px)/1 Arial,sans-serif;
+}
+
+#hud .zombie-alarm-active :is(.team-me-alive,.team-opponent-alive) {
+    background: none;
+    color: var(--color-me);
+    font-size: clamp(15px,2.6vmin,22px);
+    line-height: 1.2;
+}
+
+#hud .zombie-alarm-active .team-opponent-alive {
+    color: #ff8158;
+}
+
+#hud .zombie-alarm-active .timer-center .row {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#hud .zombie-alarm-active #mouse-capture button {
+    background: #454f38;
+    color: var(--gold);
+    border: 1px solid;
+    border-color: #929e80 #1a1e17 #1a1e17 #929e80;
+    border-radius: 0;
 }
 
 #hud #zombie-alarm-status {
-    --alarm-role: oklch(85% 0.09 163);
+    --alarm-role: var(--gold);
     width: fit-content;
     max-width: calc(100% - 0.8rem);
-    margin: 0.35rem auto 0;
-    padding: 0.58rem 0.75rem;
-    border: 1px solid var(--alarm-line);
-    border-radius: 4px;
-    background: var(--alarm-panel);
+    margin: var(--edge) auto 0;
     color: var(--alarm-ink);
-    text-align: left;
-    font: 0.78rem/1.3 system-ui, sans-serif;
+    text-align: center;
+    font: bold clamp(11px,1.75vmin,14px)/1.35 Tahoma, Arial, sans-serif;
     font-variant-numeric: tabular-nums;
 }
 
@@ -973,18 +1080,17 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0.15rem 0.55rem;
-    border-bottom: 1px solid var(--alarm-line);
-    padding-bottom: 0.34rem;
-    margin-bottom: 0.42rem;
+    justify-content: center;
+    text-transform: uppercase;
+    color: var(--gold);
 }
 
 #hud #zombie-alarm-status .alarm-header > strong:first-child {
-    font-size: 0.9rem;
+    font-size: 1em;
 }
 
 #hud [data-alarm="role"] {
     color: var(--alarm-role);
-    margin-left: auto;
 }
 
 #hud [data-alarm="variant"],
@@ -998,8 +1104,33 @@
 }
 
 #hud [data-alarm="objective"]:not(:empty) {
-    margin-top: 0.3rem;
-    font-weight: 650;
+    font-size: 1.23em;
+    color: #fff3ce;
+}
+
+#hud .zombie-alarm-active .alarm-tips {
+    position: absolute;
+    bottom: calc(var(--edge) + clamp(44px,6vmin,58px));
+    left: var(--edge);
+    width: min(46vw,540px);
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+    text-align: left;
+}
+
+#hud .alarm-tips > :empty {
+    display: none;
+}
+
+#hud .zombie-alarm-active #fps-stats {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+
+#hud .zombie-alarm-active .kill-feed {
+    margin-top: 52px;
 }
 
 #hud [data-alarm="delivery"]:not(:empty) {
@@ -1048,7 +1179,7 @@
     margin: 0.4rem auto 0;
     padding: 0.35rem 0.65rem;
     border: 1px solid var(--alarm-line);
-    border-radius: 4px;
+    border-radius: 0;
     background: var(--alarm-panel);
     color: var(--alarm-ink);
     font-size: 0.82rem;

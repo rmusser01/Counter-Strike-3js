@@ -151,13 +151,15 @@ button:hover {
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    align-items: center;
-    gap: 1rem;
-    padding: clamp(1rem, 4vw, 3rem);
+    align-items: flex-start;
+    gap: .7rem;
+    padding: 1rem clamp(1rem, 5vw, 5rem);
     overflow: auto;
-    background-image: linear-gradient(115deg, #11201ee8, #171c1be0 58%, #181315ed), url("../../resources/img/locker_room.jpg");
-    font-family: Arial, sans-serif;
-    color: #edf1ea;
+    background-image: linear-gradient(90deg, #0d100fda, #10151073 50%, transparent 80%),
+        linear-gradient(0deg, #0d100fbb, transparent 40%), url("../../resources/img/zombie-alarm.jpg");
+    background-position: 70% center;
+    color: #f1eedb;
+    font: 14px Tahoma, Arial, sans-serif;
 }
 
 .hosted-lobby header {
@@ -176,7 +178,19 @@ button:hover {
 }
 
 .hosted-lobby h1 {
-    font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+    font: 900 clamp(30px,3.5vw,54px)/1 Arial,sans-serif;
+    color: #f1eedb;
+    text-shadow: 2px 3px 1px #10130fcc;
+}
+
+.hosted-lobby h1::before {
+    content: "";
+    display: inline-block;
+    height: .72em;
+    width: .53em;
+    transform: skew(-18deg);
+    background: repeating-linear-gradient(90deg,#eeb453 0 24%,transparent 24% 38%);
+    margin-right: .3em;
 }
 
 .hosted-lobby header h2,
@@ -188,9 +202,9 @@ button:hover {
     display: flex;
     flex-flow: row wrap;
     justify-content: flex-start;
-    gap: 0.55rem;
+    gap: 8px;
     margin: 0;
-    width: min(100%, 43rem);
+    width: min(100%, clamp(560px,55vw,730px));
     max-width: none;
     height: auto;
     max-height: none;
@@ -198,50 +212,48 @@ button:hover {
 
 .hosted-lobby #menu button {
     margin: 0;
-    padding: 0.58rem 0.75rem;
-    font: 700 0.87rem Arial, sans-serif;
+    padding: 9px 12px;
+    font: bold 14px Tahoma,Arial,sans-serif;
 }
 
 #hosted-games {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
+    gap: 10px;
     width: 100%;
 }
 
 .game-choice {
-    --accent: #a2d3c7;
-    --ink: #132720;
+    --accent: #f0efdb;
     display: grid;
     grid-template-rows: subgrid;
     grid-row: span 8;
-    gap: 0.45rem;
+    gap: 8px;
     align-content: start;
-    padding: 1.1rem;
-    background: #172321f2;
-    border: 1px solid #49615b;
-    border-top: 3px solid var(--accent);
+    padding: clamp(13px,1.6vw,22px);
+    background: #424a39f5;
+    border: 2px solid;
+    border-color: #909981 #20251b #20251b #909981;
+    box-shadow: 4px 5px 0 #090f0966;
 }
 
 .alarm-choice {
-    --accent: #f0af76;
-    --ink: #302117;
-    background: #29221ef2;
-    border-color: #695347;
-    border-top-color: var(--accent);
+    --accent: #ffc359;
 }
 
 .hosted-lobby .game-choice h2 {
     color: var(--accent);
-    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
-    margin-bottom: 0.45rem;
+    font-size: clamp(23px,2.3vw,32px);
+    border-bottom: 1px solid #879078;
+    padding-bottom: 9px;
+    margin-bottom: 4px;
 }
 
 .game-choice p {
     margin: 0 0 0.3rem;
     color: #dfded5;
     line-height: 1.4;
-    font-size: 0.8rem;
+    font-size: 14px;
 }
 
 #alarm-map-field {
@@ -251,8 +263,8 @@ button:hover {
 }
 
 .game-choice label {
-    color: #d2d2c7;
-    font: 600 0.75rem Arial, sans-serif;
+    color: #e4e7d7;
+    font: bold 13px Tahoma,Arial,sans-serif;
 }
 
 .game-choice label:nth-of-type(2) {
@@ -263,22 +275,24 @@ button:hover {
     width: 100%;
     color-scheme: dark;
     color: inherit;
-    background: #111817;
-    border: 1px solid #75817a;
-    border-radius: 2px;
-    padding: 0.38rem;
-    font: 400 0.85rem Arial, sans-serif;
+    background: #303727;
+    border: 1px solid;
+    border-color: #181c15 #7d856c #7d856c #181c15;
+    border-radius: 0;
+    padding: 7px;
+    font: 14px Tahoma,Arial,sans-serif;
 }
 
 .hosted-lobby .game-choice button {
-    background: var(--accent);
-    color: var(--ink);
-    border: 1px solid var(--accent);
+    background: #59644c;
+    color: var(--accent);
+    border: 1px solid;
+    border-color: #9fa78b #1b2117 #1b2117 #9fa78b;
 }
 
 .hosted-lobby .game-choice .secondary-play {
-    color: var(--accent);
-    background: transparent;
+    color: #f0efdb;
+    background: #424b39;
 }
 
 .hosted-lobby .game-choice button:hover {
@@ -286,13 +300,19 @@ button:hover {
     box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.hosted-lobby #menu :is(#settings-button, .menu-link) {
+.hosted-lobby #menu :is(#direct-play,#settings-button, .menu-link) {
     width: auto;
-    padding: 0.4rem 0.7rem;
-    border: 1px solid #64716b;
-    background: #1c2826;
-    color: #e3e9e1;
-    font: 600 0.75rem Arial, sans-serif;
+    padding: 8px 12px;
+    border: 1px solid;
+    border-color: #828b77 #20251b #20251b #828b77;
+    background: #343c2ef5;
+    color: #edeeda;
+    font: bold 13px Tahoma,Arial,sans-serif;
+}
+
+.hosted-lobby #menu :is(#direct-play,#settings-button,.menu-link):hover {
+    color: #ffc359;
+    background: #525d48;
 }
 
 .hosted-lobby :is(button, select):focus-visible {
@@ -301,6 +321,7 @@ button:hover {
 }
 
 @media (max-width: 620px) {
+    #ui.hosted-lobby {padding: 22px 16px; background-position: 77% center}
     #hosted-games { grid-template-columns: 1fr; }
     .game-choice { grid-template-rows: auto; grid-row: auto; }
 }
@@ -317,15 +338,17 @@ button:hover {
     display: grid;
     place-items: center;
     padding: 1rem;
-    background: #101614;
+    background: linear-gradient(#090d0bc9,#090d0bc9),url("../../resources/img/zombie-alarm.jpg") center / cover;
     color: #f2f4ee;
 }
 
 #browser-lobby section {
     width: min(100%, 26rem);
     padding: 1.5rem;
-    border: 1px solid #53685b;
-    background: #1b2521;
+    border: 2px solid;
+    border-color: #909981 #20251b #20251b #909981;
+    background: #424a39;
+    font: 15px/1.45 Tahoma,Arial,sans-serif;
 }
 
 #browser-lobby h2 {

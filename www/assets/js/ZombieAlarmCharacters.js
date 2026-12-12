@@ -9,7 +9,7 @@ export class ZombieAlarmCharacters {
     #coveralls = new THREE.MeshStandardMaterial({color: 0x353e36, roughness: 0.94})
     #carrierCloth = new THREE.MeshStandardMaterial({color: 0x552e2a, roughness: 0.91})
     #carrierGrowth = new THREE.MeshStandardMaterial({color: 0x794440, roughness: 0.75})
-    #eye = new THREE.MeshBasicMaterial({color: 0xffcc72, toneMapped: false})
+    #eye = new THREE.MeshBasicMaterial({color: 0xff6b32, toneMapped: false})
     #vest = new THREE.MeshStandardMaterial({color: 0x456462, roughness: 0.84})
     #tired = new THREE.MeshBasicMaterial({color: fatigueColors.tired})
     #exhausted = new THREE.MeshBasicMaterial({color: fatigueColors.exhausted})
@@ -39,8 +39,8 @@ export class ZombieAlarmCharacters {
         body.material = survivor ? bodyMaterial : skin
         const vest = fatigue === 'exhausted' ? this.#exhausted : fatigue === 'tired' ? this.#tired : this.#vest
         top.material = survivor ? vest : carrier ? this.#carrierCloth : this.#coveralls
-        leftEye.material = carrier ? this.#eye : leftEyeMaterial
-        rightEye.material = carrier ? this.#eye : rightEyeMaterial
+        leftEye.material = survivor ? leftEyeMaterial : this.#eye
+        rightEye.material = survivor ? rightEyeMaterial : this.#eye
         player.getObjectByName('Wolf3D_Headwear').visible = survivor
         player.getObjectByName('Wolf3D_Glasses').visible = survivor
         player.getObjectByName('alarm-vest').visible = survivor
@@ -82,12 +82,12 @@ export class ZombieAlarmCharacters {
     }
 }
 
-export function createZombieClaws() {
+export function createZombieClaws(map = null) {
     const group = new THREE.Group()
     group.name = 'zombie-alarm-claws'
-    const flesh = new THREE.MeshStandardMaterial({color: 0x87917c, roughness: 0.89, emissive: 0x191a13, emissiveIntensity: 0.34})
+    const flesh = new THREE.MeshStandardMaterial({map, color: 0xa9b899, roughness: 0.89})
     const sleeve = new THREE.MeshStandardMaterial({color: 0x3f493c, roughness: 0.94})
-    const nail = new THREE.MeshStandardMaterial({color: 0xcac7a4, roughness: 0.65})
+    const nail = new THREE.MeshStandardMaterial({color: 0xe6d4ad, roughness: 0.65})
     const cylinder = new THREE.CylinderGeometry(0.6, 1, 1, 6)
     const knuckles = new THREE.IcosahedronGeometry(1, 1)
     const cone = new THREE.ConeGeometry(1, 1, 5)
@@ -103,11 +103,13 @@ export function createZombieClaws() {
     }
 
     for (const side of [-1, 1]) {
-        const wrist = [side * 27 - 10, -10, side < 0 ? -43 : -51]
-        const palm = [wrist[0] - side * 3, wrist[1] + 3, wrist[2] - 9]
+        const wrist = [side * 35 - 10, -10, side < 0 ? -43 : -51]
+        const palm = [wrist[0] - side * 5, wrist[1] + 3, wrist[2] - 9]
         const sleeveEnd = [wrist[0] + side * 10, wrist[1] - 7, wrist[2] + 22]
         segment(cylinder, sleeve, [side * 48 - 10, -32, 35], sleeveEnd, 9.2)
         segment(cylinder, flesh, sleeveEnd, palm, 6)
+        segment(cylinder, sleeve, sleeveEnd, [wrist[0]+side*6,-14,wrist[2]+9], 7.6)
+        segment(cylinder, sleeve, [wrist[0]+side*4,-13,wrist[2]+7], [wrist[0]+side*3,-12,wrist[2]+3], 5.9)
         const hand = new THREE.Mesh(knuckles, flesh)
         hand.position.set(...palm)
         hand.scale.set(7.3, 3.2, 7.6)
@@ -117,22 +119,23 @@ export function createZombieClaws() {
         for (let finger = 0; finger < 4; finger++) {
             const x = palm[0] + side * (finger - 1.5) * 3.55
             const length = [12, 15, 13, 9][finger]
-            const joint = [x - side * 1.5, palm[1] + 4, palm[2] - length + 3]
-            const tip = [x - side * 2, palm[1] - 0.5, palm[2] - length - 1]
+            const joint = [x + side * (finger-2)*1.6, palm[1] + length*.68, palm[2] - length*.64]
+            const tip = [joint[0] - side * 4, joint[1] + 2, joint[2] - 5]
             segment(cylinder, flesh, [x, palm[1], palm[2] - 3], joint, 2.05)
             segment(cylinder, flesh, joint, tip, 1.55)
-            segment(cone, nail, tip, [tip[0], tip[1] - 3, tip[2] - 2.5], 1.28)
+            segment(cone, nail, tip, [tip[0]-side*5, tip[1] - 5, tip[2] - 3], 1.6)
         }
         segment(cylinder, flesh, palm, [palm[0] - side * 10, palm[1] + 1, palm[2] - 3], 2.6)
     }
     return {
         group,
         setCarrier(carrier) {
-            flesh.color.setHex(carrier ? 0xab786e : 0x87917c)
+            flesh.color.setHex(carrier ? 0xcb9482 : 0xa9b899)
             sleeve.color.setHex(carrier ? 0x552e2a : 0x3f493c)
         },
         dispose() {
             group.removeFromParent()
+            map?.dispose()
             for (const resource of [cylinder, knuckles, cone, flesh, sleeve, nail]) resource.dispose()
         },
     }
