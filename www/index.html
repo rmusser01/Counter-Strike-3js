@@ -1,22 +1,65 @@
 <!Doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Counter-Strike: Football</title>
     <link rel="stylesheet" href="./assets/css/main.css">
     <link rel="stylesheet" href="./assets/css/hud.css">
 </head>
 <body oncontextmenu="return false" style="background:#000000">
-<div id="hud"><p style="font-size:120px;text-align:center;color:#FFF;padding:90px 40px">Loading....</p></div>
+<div id="hud"><p class="game-loading">Loading…</p></div>
 <div id="ui">
     <header>
         <h1>Counter-Strike</h1>
         <h2>F<span class="emojis">🏉💣</span>tball</h2>
     </header>
     <div id="menu">
-        <button onclick="showModal('modal-join')">Play</button>
-        <button onclick="showModal('modal-setting')">Settings</button>
-        <button onclick="window.close()">Quit</button>
+        <button id="direct-play" onclick="showModal('modal-join')">Play</button>
+        <div id="hosted-games" class="hidden">
+            <section class="game-choice alarm-choice" aria-labelledby="alarm-title">
+                <h2 id="alarm-title">Zombie-Alarm</h2>
+                <label for="alarm-variant">Scenario</label>
+                <select id="alarm-variant" aria-describedby="alarm-description"></select>
+                <div class="alarm-mission">
+                    <label id="alarm-map-field" class="hidden" for="alarm-map">Map
+                        <select id="alarm-map"></select>
+                    </label>
+                    <p id="alarm-description"></p>
+                </div>
+                <label for="alarm-side">Preferred starting role</label>
+                <select id="alarm-side">
+                    <option value="survivors">Survivor</option>
+                    <option value="zombies">Carrier</option>
+                </select>
+                <button id="play-button">Play Zombie-Alarm</button>
+                <button id="solo-button" class="secondary-play">Solo Zombie-Alarm</button>
+            </section>
+            <section class="game-choice cs-choice" aria-labelledby="cs-title">
+                <h2 id="cs-title">Counter-Strike</h2>
+                <label for="cs-mode">Match type</label>
+                <select id="cs-mode" aria-describedby="cs-description">
+                    <option value="competitive">Competitive</option>
+                    <option value="hostage">Hostage Rescue</option>
+                    <option value="deathmatch">Deathmatch</option>
+                </select>
+                <p id="cs-description"></p>
+                <label for="practice-side">Solo starting side</label>
+                <select id="practice-side">
+                    <option value="defenders">Defenders</option>
+                    <option value="attackers">Attackers</option>
+                </select>
+                <button id="competitive-button">Play Competitive</button>
+                <button id="hostage-button" class="hidden">Play Hostage Rescue</button>
+                <button id="practice-button" class="secondary-play">Competitive Practice</button>
+                <button id="solo-hostage-button" class="secondary-play hidden">Solo Hostage Rescue</button>
+                <button id="deathmatch-button" class="hidden">Solo Deathmatch</button>
+            </section>
+        </div>
+        <button id="settings-button" onclick="showModal('modal-setting')">Settings</button>
+        <button id="quit-button" onclick="window.close()">Quit</button>
+        <a id="offline-link" class="menu-link" href="./switchyard.html">Play offline with bots</a>
+        <a id="map-maker-link" class="menu-link" href="./map-maker.html">Map maker <span aria-hidden="true">↗</span></a>
     </div>
     <footer>
         Created by <a target="_blank" href="https://github.com/solcloud">solcloud</a>
@@ -26,11 +69,11 @@
 <div id="modal" class="hidden">
     <div data-name="modal-join" class="hidden">
         <p class="text-warning">Currently, there is no official public server available, but you can run server yourself.</p>
-        <textarea id="join-url">ws://localhost:8081?map=default&code=acode</textarea>
+        <textarea id="join-url">ws://localhost:8080?map=default&amp;code=acode</textarea>
         <p class="flex">
             <button onclick="closeModal()" class="btn">× Close</button>
             <span>&nbsp;</span>
-            <button onclick="joinGameUrl(document.getElementById('join-url').value)" class="btn">↳ Join</button>
+            <button id="join-button" onclick="joinGameUrl(document.getElementById('join-url').value)" class="btn">↳ Join</button>
         </p>
     </div>
     <div data-name="modal-setting" class="hidden">
@@ -38,9 +81,17 @@
         <p class="flex">
             <button onclick="closeModal()" class="btn">× Close</button>
             <span>&nbsp;</span>
-            <button onclick="saveSetting(document.getElementById('setting-form').value);closeModal()" class="btn">✓ Save</button>
+            <button onclick="saveSetting(document.getElementById('setting-form').value)" class="btn">✓ Save</button>
         </p>
     </div>
+</div>
+<div id="browser-lobby" class="hidden">
+    <section aria-labelledby="lobby-title">
+        <h2 id="lobby-title">Zombie-Alarm lobby</h2>
+        <p id="lobby-status" role="status"></p>
+        <p>Click the game to capture the mouse when the match starts. Move with WASD and press Esc to release the cursor.</p>
+        <button onclick="window.location.reload()">Leave lobby</button>
+    </section>
 </div>
 
 <script type="importmap">
@@ -55,38 +106,52 @@
     import {Setting} from "./assets/js/Setting.js";
 
     const settingElement = document.getElementById('setting-form')
-    if (settingElement) {
-        let userSettingObject
-        const userSettings = localStorage.getItem('setting')
-        if (userSettings === null || userSettings === '') {
+    const userSettings = localStorage.getItem('setting')
+    try {
+        settingElement.value = JSON.stringify(new Setting(userSettings).getSetting(), null, 2)
+    } catch {
+        settingElement.value = userSettings
+    }
+    window.saveSetting = function (json) {
+        try {
             const setting = new Setting()
-            userSettingObject = setting.getSetting()
-        } else {
-            userSettingObject = JSON.parse(userSettings)
+            setting.loadSettings(json)
+            localStorage.setItem('setting', setting.getJson())
+            closeModal()
+        } catch (error) {
+            alert(error.message)
         }
-        settingElement.value = JSON.stringify(userSettingObject, null, 2)
     }
 </script>
 <script>
     const modal = document.getElementById('modal')
     const ui = document.getElementById('ui')
     const hud = document.getElementById('hud')
+    const joinButton = document.getElementById('join-button')
+    const lobby = document.getElementById('browser-lobby')
+    const lobbyTitle = document.getElementById('lobby-title')
+    const lobbyStatus = document.getElementById('lobby-status')
 
-    function joinGameUrl(url) {
-        modal.remove()
-        ui.remove()
-
-        console.log("Launching game")
-        import("./assets/js/start.js").then(async (ns) => {
-            await ns.launchGame(document.body, hud, localStorage.getItem('setting'), url)
-        }).catch((error) => {
-            console.log(error)
-            alert(error)
-        })
+    function showLobbyStatus(message) {
+        lobbyStatus.textContent = message ?? ''
+        lobby.classList.toggle('hidden', message === null)
     }
 
-    function saveSetting(json) {
-        localStorage.setItem('setting', json)
+    async function joinGameUrl(url, onLobbyStatus = null) {
+        if (joinButton.disabled) return
+        joinButton.disabled = true
+        onLobbyStatus?.('Loading game…')
+        try {
+            const ns = await import("./assets/js/start.js")
+            await ns.launchGame(document.body, hud, localStorage.getItem('setting'), url, onLobbyStatus)
+            modal.remove()
+            ui.remove()
+        } catch (error) {
+            onLobbyStatus?.(null)
+            console.error(error)
+            alert(error.message ?? String(error))
+            joinButton.disabled = false
+        }
     }
 
     function closeModal() {
@@ -106,19 +171,46 @@
         menu.classList.remove('hidden')
     }
 
+    async function configureBrowserLobby() {
+        try {
+            const response = await fetch('./api/lobby', {cache: 'no-store'})
+            if (!response.ok) return
+            const manifest = await response.json()
+            if (!Number.isInteger(manifest.players) || manifest.players < 2 || !manifest.zombieAlarm?.length) return
+
+            const joinLobby = (path, title, mission) => {
+                if (mission?.delivery) {
+                    const game = new URL('./switchyard.html', location.href)
+                    game.search = new URLSearchParams({map: mission.id, mode: 'zombie-alarm-objective', lobby: path})
+                    location.assign(game)
+                    return
+                }
+                const endpoint = new URL(path, window.location.href)
+                endpoint.searchParams.set('code', 'auto')
+                endpoint.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+                lobbyTitle.textContent = title
+                joinGameUrl(endpoint.href, showLobbyStatus)
+            }
+            const {openGameMenu} = await import('./assets/js/Lobby.js')
+            if (ui.isConnected) openGameMenu(ui, manifest, joinLobby)
+        } catch {
+            // A standalone client can still connect to a server URL.
+        }
+    }
+
 </script>
 <script>
-    if (window.nodeApi) {
+    if (window.gameUdp) {
         document.getElementById('join-url').value = 'udp://localhost:8080?map=default&code=acode'
     } else {
-        window.addEventListener('beforeunload', (e) => {
-            e.preventDefault();
-            return "Are you sure to leave this page?"
-        });
+        configureBrowserLobby()
     }
     if (window.location.search === '?dev-join') {
         joinGameUrl(document.getElementById('join-url').value)
     }
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted && !document.getElementById('ui')) window.location.reload()
+    })
 </script>
 </body>
 </html>

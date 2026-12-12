@@ -17,7 +17,6 @@ export {
     GrenadeSlots,
 }
 
-// server/src/Event/EventList.php
 const EventList = {
     unknown: 0,
     GameOverEvent: 1,
@@ -36,7 +35,6 @@ const EventList = {
     SmokeEvent: 14,
 }
 
-// server/src/Enum/GameOverReason.php
 const GameOverReason = {
     REASON_NOT_ALL_PLAYERS_CONNECTED: 1,
     ATTACKERS_WINS: 2,
@@ -44,10 +42,13 @@ const GameOverReason = {
     TIE: 4,
     ATTACKERS_SURRENDER: 5,
     DEFENDERS_SURRENDER: 6,
+    INFECTION_NEEDS_BOTH_TEAMS: 7,
+    MAP_MISMATCH: 8,
     SERVER_ERROR: 9,
+    HOSTAGE_RESCUE_NEEDS_BOTH_TEAMS: 10,
+    DEATHMATCH_COMPLETE: 11,
 }
 
-// server/src/Enum/PauseReason.php
 const PauseReason = {
     FREEZE_TIME: 1,
     TIMEOUT_ATTACKERS: 2,
@@ -55,7 +56,6 @@ const PauseReason = {
     HALF_TIME: 4,
 }
 
-// server/src/Enum/Color.php
 const Color = {
     1: 0x0000FF,
     2: 0x00FF00,
@@ -64,7 +64,6 @@ const Color = {
     5: 0xFFA500,
 }
 
-// server/src/Enum/Color.php
 const ColorNames = {
     1: 'Blue',
     2: 'Green',
@@ -73,15 +72,15 @@ const ColorNames = {
     5: 'Orange',
 }
 
-// server/src/Enum/RoundEndReason.php
 const RoundEndReasonIcon = {
     0: '☠',
     1: '⏱',
     2: '✂',
     3: '💣',
+    4: '◆',
+    5: '⇥',
 }
 
-// server/src/Enum/SoundType.php
 const SoundType = {
     PLAYER_GROUND_TOUCH: 0,
     PLAYER_STEP: 1,
@@ -111,21 +110,18 @@ const SoundType = {
     SMOKE_FADE: 25,
 }
 
-// server/src/Enum/ArmorType.php
 const ArmorType = {
     NONE: 0,
     BODY: 1,
     BODY_AND_HEAD: 2,
 }
 
-// server/src/Enum/ArmorType.php
 const ArmorTypeIcon = {
     0: '♢',
     1: '\uE064',
     2: '\uE065',
 }
 
-// server/src/Enum/BuyMenuItem.php
 const BuyMenuItem = {
     RIFLE_AK: 1,
     GRENADE_FLASH: 2,
@@ -142,9 +138,10 @@ const BuyMenuItem = {
     GRENADE_INCENDIARY: 13,
     DEFUSE_KIT: 14,
     RIFLE_AWP: 15,
+    SMG_COMPACT: 16,
+    SHOTGUN_PUMP: 17,
 }
 
-// server/src/Enum/InventorySlot.php
 const InventorySlot = {
     SLOT_KNIFE: 0,
     SLOT_PRIMARY: 1,
@@ -160,7 +157,6 @@ const InventorySlot = {
     SLOT_KIT: 11,
 }
 
-// server/src/Enum/ItemId.php
 const ItemId = {
     SolidSurface: 0,
     Knife: 1,
@@ -170,6 +166,8 @@ const ItemId = {
     RifleAk: 5,
     RifleM4A4: 6,
     RifleAWP: 7,
+    CompactSmg: 8,
+    PumpShotgun: 9,
     Decoy: 30,
     Flashbang: 31,
     HighExplosive: 32,
@@ -190,6 +188,8 @@ const ItemIdToName = {
     5: 'AK-47',
     6: 'M4-A1',
     7: 'AWP',
+    8: 'Compact SMG',
+    9: 'Pump Shotgun',
     30: 'Decoy',
     31: 'Flashbang',
     32: 'High explosive',
@@ -210,6 +210,8 @@ const ItemIdToIcon = {
     5: '\uE007',
     6: '\uE00E',
     7: '\uE009',
+    8: 'SMG',
+    9: 'SG',
     30: '\uE02F',
     31: '\uE02B',
     32: '\uE02C',
@@ -235,6 +237,7 @@ const Action = {
     EQUIP_KNIFE: 'equip_knife',
     EQUIP_PRIMARY: 'equip_primary',
     EQUIP_SECONDARY: 'equip_secondary',
+    EQUIP_TASER: 'equip_taser',
     EQUIP_BOMB: 'equip_bomb',
     EQUIP_SMOKE: 'equip_smoke',
     EQUIP_FLASH: 'equip_flash',
@@ -243,11 +246,17 @@ const Action = {
     EQUIP_DECOY: 'equip_decoy',
     BUY_MENU: 'buy_menu',
     GAME_MENU: 'game_menu',
+    TEAM_VOICE: 'team_voice',
     SCORE_BOARD: 'score_board',
     DROP: 'drop',
     DROP_BOMB: 'drop_bomb',
     SWITCH_HANDS: 'switch_hands',
     USE: 'use',
+    ALARM_ABILITY: 'alarm_ability',
+    ALARM_HORDE: 'alarm_horde',
+    UNLOAD_AMMO: 'unload_ammo',
+    DROP_ONE_ROUND: 'drop_one_round',
+    DROP_FIVE_ROUNDS: 'drop_five_rounds',
     CLEAR_DECALS: 'clear_decals',
 }
 

@@ -32,19 +32,34 @@ export class EventProcessor {
                     msg = "Not all players connected during warmup"
                     break
                 case GameOverReason.ATTACKERS_WINS:
-                    msg = game.playerMe.isAttacker() ? 'Your team won!' : 'Your team lost!'
+                    msg = game.isInfection() ? 'Zombies win the match!' : (game.playerMe.isAttacker() ? 'Your team won!' : 'Your team lost!')
                     break
                 case GameOverReason.DEFENDERS_WINS:
-                    msg = game.playerMe.isAttacker() ? 'Your team lost!' : 'Your team won!'
+                    msg = game.isInfection() ? 'Survivors win the match!' : (game.playerMe.isAttacker() ? 'Your team lost!' : 'Your team won!')
                     break
                 case GameOverReason.TIE:
                     msg = "Max round reached. Tie!"
+                    break
+                case GameOverReason.INFECTION_NEEDS_BOTH_TEAMS:
+                    msg = game.isZombieAlarm()
+                        ? 'Zombie-Alarm needs a starting Carrier and a survivor.'
+                        : 'Zombie-Alarm needs a starting zombie and a survivor.'
+                    break
+                case GameOverReason.HOSTAGE_RESCUE_NEEDS_BOTH_TEAMS:
+                    msg = 'Hostage Rescue needs a player on each side.'
+                    break
+                case GameOverReason.DEATHMATCH_COMPLETE:
+                    game.endDeathmatch(data.winnerIds ?? [])
+                    return
+                case GameOverReason.MAP_MISMATCH:
+                    msg = `The server is running '${data.map}'. Join with map=${data.map}.`
                     break
                 case GameOverReason.SERVER_ERROR:
                     msg = "Server error!"
                     break
             }
-            game.end(msg)
+            const matchComplete = [GameOverReason.ATTACKERS_WINS, GameOverReason.DEFENDERS_WINS, GameOverReason.TIE].includes(gameOverReason)
+            game.end(msg, matchComplete)
         }
 
         eventsCallback[EventList.PauseStartEvent] = function (data) {
@@ -77,7 +92,7 @@ export class EventProcessor {
         }
 
         eventsCallback[EventList.RoundEndEvent] = function (data) {
-            game.roundEnd(data.attackersWins, data.newRoundNumber, data.score)
+            game.roundEnd(data.attackersWins, data.newRoundNumber, data.score, data.reason)
         }
 
         eventsCallback[EventList.GameStartEvent] = function (options) {

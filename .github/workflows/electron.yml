@@ -13,25 +13,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: "Install Linux dependencies"
         timeout-minutes: 3
         run: |
           sudo apt-get update && sudo apt-get install -y \
-            npm zip curl
+            zip curl
 
       - name: "Install Node dependencies"
         timeout-minutes: 3
         run: |
           cd electron/
-          npm install
+          npm ci
 
       - name: "Build Electron apps"
         timeout-minutes: 5
         run: |
           cd electron/
           rm -rf build/
-          npm run build
+          npm run build -- --platform=all
           mv build/ csf/
           zip -r linux.zip csf/build-linux*/
           zip -r windows.zip csf/build-win*/

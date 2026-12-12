@@ -1,0 +1,17 @@
+{
+    "name": "infection-web-host",
+    "private": true,
+    "scripts": {
+        "start": "node server.mjs",
+        "test:multiplayer": "node --test ../test/web/multiplayer-smoke.test.mjs",
+        "test:objective": "node --test ../test/web/delivery-match.test.mjs ../test/web/delivery-pursuit.test.mjs ../test/web/hosted-objective.test.mjs ../test/web/solo-switchyard.test.mjs",
+        "test": "node --test --test-concurrency=2 \"../test/web/*.test.mjs\"",
+        "navmesh": "node ../cli/generateNavmesh.mjs"
+    },
+    "engines": {
+        "node": ">=22"
+    },
+    "dependencies": {
+        "ws": "8.23.0"
+    }
+}

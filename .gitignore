@@ -1,6 +1,6 @@
 /electron/build/
 /electron/node_modules/
-/electron/package-lock.json
-/server/src/Map/data/
+/www/resources/map/*.navmesh.json
 /vendor/
 /www/coverage/
+/web/node_modules/

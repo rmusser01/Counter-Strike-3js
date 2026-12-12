@@ -26,6 +26,14 @@ progress {
     height: 100%;
 }
 
+.game-loading {
+    margin: 0;
+    padding: 10vh 1rem;
+    color: white;
+    text-align: center;
+    font-size: clamp(2rem, 9vw, 6rem);
+}
+
 header {
     width: 90%;
     max-width: 900px;
@@ -99,6 +107,24 @@ h2 {
     max-height: 300px;
 }
 
+.menu-link {
+    flex-shrink: 0;
+    margin-top: 0.6rem;
+    padding: 0.45rem 0.78rem;
+    border: 1px solid oklch(60% 0.04 149);
+    background: oklch(20% 0.023 153);
+    color: oklch(92% 0.025 135);
+    font: 600 0.85rem system-ui, sans-serif;
+    text-decoration: none;
+}
+
+.menu-link:hover, .menu-link:focus-visible {
+    outline: 2px solid oklch(85% 0.08 142);
+    outline-offset: 2px;
+}
+
+.hosted-lobby .menu-link { margin-top: 0 }
+
 button {
     width: 100%;
     outline: none;
@@ -119,6 +145,218 @@ button:hover {
 
 .hidden {
     display: none !important;
+}
+
+#ui.hosted-lobby {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1rem, 4vw, 3rem);
+    overflow: auto;
+    background-image: linear-gradient(115deg, #11201ee8, #171c1be0 58%, #181315ed), url("../../resources/img/locker_room.jpg");
+    font-family: Arial, sans-serif;
+    color: #edf1ea;
+}
+
+.hosted-lobby header {
+    margin: 0;
+    width: min(100%, 43rem);
+}
+
+.hosted-lobby h1,
+.hosted-lobby h2 {
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    letter-spacing: -0.035em;
+    text-shadow: none;
+    font-style: normal;
+}
+
+.hosted-lobby h1 {
+    font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+}
+
+.hosted-lobby header h2,
+.hosted-lobby #quit-button {
+    display: none;
+}
+
+.hosted-lobby #menu {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: flex-start;
+    gap: 0.55rem;
+    margin: 0;
+    width: min(100%, 43rem);
+    max-width: none;
+    height: auto;
+    max-height: none;
+}
+
+.hosted-lobby #menu button {
+    margin: 0;
+    padding: 0.58rem 0.75rem;
+    font: 700 0.87rem Arial, sans-serif;
+}
+
+#hosted-games {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    width: 100%;
+}
+
+.game-choice {
+    --accent: #a2d3c7;
+    --ink: #132720;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 8;
+    gap: 0.45rem;
+    align-content: start;
+    padding: 1.1rem;
+    background: #172321f2;
+    border: 1px solid #49615b;
+    border-top: 3px solid var(--accent);
+}
+
+.alarm-choice {
+    --accent: #f0af76;
+    --ink: #302117;
+    background: #29221ef2;
+    border-color: #695347;
+    border-top-color: var(--accent);
+}
+
+.hosted-lobby .game-choice h2 {
+    color: var(--accent);
+    font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+    margin-bottom: 0.45rem;
+}
+
+.game-choice p {
+    margin: 0 0 0.3rem;
+    color: #dfded5;
+    line-height: 1.4;
+    font-size: 0.8rem;
+}
+
+#alarm-map-field {
+    display: grid;
+    gap: .3rem;
+    margin: .15rem 0 .55rem;
+}
+
+.game-choice label {
+    color: #d2d2c7;
+    font: 600 0.75rem Arial, sans-serif;
+}
+
+.game-choice label:nth-of-type(2) {
+    margin-top: 0.65rem;
+}
+
+.game-choice select {
+    width: 100%;
+    color-scheme: dark;
+    color: inherit;
+    background: #111817;
+    border: 1px solid #75817a;
+    border-radius: 2px;
+    padding: 0.38rem;
+    font: 400 0.85rem Arial, sans-serif;
+}
+
+.hosted-lobby .game-choice button {
+    background: var(--accent);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+}
+
+.hosted-lobby .game-choice .secondary-play {
+    color: var(--accent);
+    background: transparent;
+}
+
+.hosted-lobby .game-choice button:hover {
+    filter: brightness(1.16);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.hosted-lobby #menu :is(#settings-button, .menu-link) {
+    width: auto;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid #64716b;
+    background: #1c2826;
+    color: #e3e9e1;
+    font: 600 0.75rem Arial, sans-serif;
+}
+
+.hosted-lobby :is(button, select):focus-visible {
+    outline: 2px solid #f8ebce;
+    outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+    #hosted-games { grid-template-columns: 1fr; }
+    .game-choice { grid-template-rows: auto; grid-row: auto; }
+}
+
+.hosted-lobby footer {
+    position: static;
+    text-align: center;
+}
+
+#browser-lobby {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: #101614;
+    color: #f2f4ee;
+}
+
+#browser-lobby section {
+    width: min(100%, 26rem);
+    padding: 1.5rem;
+    border: 1px solid #53685b;
+    background: #1b2521;
+}
+
+#browser-lobby h2 {
+    padding: 0;
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.15;
+    text-align: left;
+    letter-spacing: normal;
+}
+
+#lobby-status {
+    font-weight: bold;
+}
+
+#browser-lobby button {
+    font-size: 1rem;
+    margin: 0;
+    padding: 0.65rem 1rem;
+}
+
+#play-button:focus-visible,
+#hostage-button:focus-visible,
+#solo-button:focus-visible,
+#deathmatch-button:focus-visible,
+#practice-button:focus-visible,
+#solo-hostage-button:focus-visible,
+#practice-side:focus-visible,
+#browser-lobby button:focus-visible {
+    outline: 2px solid #e2f3d9;
+    outline-offset: 3px;
 }
 
 textarea {

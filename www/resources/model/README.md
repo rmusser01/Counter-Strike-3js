@@ -17,6 +17,8 @@ by **Quaternius** from https://www.patreon.com/quaternius downloaded from https:
 #### player.glb (CC4)
 by **ReadyPlayerMe** (1617641541-outfit-m-military) from https://readyplayer.me/
 
+The software renderer uses `player-lod.json` for distant figures. Its triangles reuse the vertices, textures and skin weights of the same ReadyPlayerMe model. After editing the model, regenerate the indices with `python cli/generatePlayerLod.py <path-to-meshoptimizer-shared-library>`.
+
 #### kit.glb (Public Domain)
 by friend **šimon**
 

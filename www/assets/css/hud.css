@@ -46,6 +46,81 @@
     opacity: 1;
 }
 
+#hud #mouse-capture {
+    position: absolute;
+    top: calc(50% + 2rem);
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    text-align: center;
+    color: oklch(95% 0.02 142);
+}
+
+#hud #mouse-capture button,
+#hud #deathmatch-back {
+    pointer-events: auto;
+    width: auto;
+    margin: 0;
+    padding: 0.55rem 0.95rem;
+    border: 1px solid oklch(68% 0.09 151);
+    border-bottom-width: 3px;
+    background: oklch(32% 0.05 151);
+    color: inherit;
+    font: 600 0.95rem system-ui, sans-serif;
+}
+
+#hud #mouse-capture button:hover,
+#hud #deathmatch-back:hover {
+    background: oklch(43% 0.06 151);
+}
+
+#hud #mouse-capture button:focus-visible,
+#hud #deathmatch-back:focus-visible {
+    outline: 2px solid oklch(90% 0.06 142);
+    outline-offset: 3px;
+}
+
+#hud #mouse-capture-status {
+    padding: 0.2rem 0.4rem;
+    background: oklch(20% 0.012 151 / 0.95);
+    font: 0.76rem system-ui, sans-serif;
+}
+
+#team-voice {
+    position: absolute;
+    right: 0.65rem;
+    bottom: 6rem;
+    z-index: 2;
+    max-width: min(19rem, 85vw);
+    max-height: calc(100% - 6.65rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    background: #17221fed;
+    color: #f0f6f1;
+    font: 0.85rem/1.45 system-ui, sans-serif;
+    pointer-events: auto;
+}
+
+#team-voice summary, #team-voice button, #team-voice label { cursor: pointer; }
+#team-voice label, #team-voice [role="status"] { display: block; }
+#team-voice input { width: auto; margin-right: 0.4rem; }
+#team-voice button {
+    margin: 0.15rem 0;
+    padding: 0.22rem 0.55rem;
+    width: auto;
+    font: inherit;
+    color: inherit;
+    background: #314b3e;
+    border: 1px solid #849a8d;
+    touch-action: none;
+}
+
 #hud #scope {
     position: absolute;
     left: 50%;
@@ -137,8 +212,7 @@
 }
 
 #hud #scoreboard,
-#hud #game-menu,
-#hud #buy-menu {
+#hud #game-menu {
     font-size: 16px;
     padding: 1rem;
     position: absolute;
@@ -154,8 +228,207 @@
     text-shadow: none;
 }
 
-#hud #buy-menu, #hud #game-menu {
+#hud #game-menu {
     pointer-events: initial;
+}
+
+#hud #scoreboard {
+    z-index: 3;
+    min-width: 0;
+    width: min(700px, calc(100% - 1rem));
+    max-height: calc(100% - 1rem);
+    overscroll-behavior: contain;
+    pointer-events: auto;
+}
+
+#hud #buy-menu {
+    --buy-accent: var(--color-defenders);
+    --buy-edge: oklch(39% 0.018 244);
+    --buy-muted: oklch(76% 0.018 244);
+    --buy-text: oklch(95% 0.01 244);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(760px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--buy-edge);
+    border-radius: 8px;
+    background: oklch(21% 0.016 244);
+    box-shadow: 0 18px 60px oklch(12% 0.01 244 / 0.72);
+    color: var(--buy-text);
+    font: 400 0.8rem/1.3 Arial, sans-serif;
+    pointer-events: auto;
+}
+
+#hud #buy-menu.buy-attacker {
+    --buy-accent: var(--color-attackers);
+}
+
+#hud #buy-menu .buy-header {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--buy-edge);
+}
+
+#hud #buy-menu .buy-team {
+    margin: 0 0 3px;
+    color: var(--buy-accent);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#hud #buy-menu h2 {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font: 700 1.25rem/1.1 Arial, sans-serif;
+    text-align: left;
+    text-shadow: none;
+    letter-spacing: normal;
+}
+
+#hud #buy-menu .buy-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+#hud #buy-menu .buy-wallet {
+    display: grid;
+    color: var(--buy-muted);
+    font-size: 0.64rem;
+    text-align: right;
+}
+
+#hud #buy-menu .buy-wallet strong {
+    color: var(--buy-text);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#hud #buy-menu button {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+#hud #buy-menu button:hover:not(:disabled) {
+    background: oklch(33% 0.02 244);
+}
+
+#hud #buy-menu button:focus-visible {
+    outline: 2px solid var(--buy-accent);
+    outline-offset: -2px;
+}
+
+#hud #buy-menu .buy-close {
+    width: auto;
+    border-color: var(--buy-edge);
+    white-space: nowrap;
+}
+
+#hud #buy-menu .buy-close kbd {
+    margin-left: 4px;
+    color: var(--buy-muted);
+    font: 400 0.62rem Arial, sans-serif;
+}
+
+#hud #buy-menu .buy-layout {
+    display: grid;
+    grid-template-columns: 172px minmax(0, 1fr);
+}
+
+#hud #buy-menu .buy-categories {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px;
+    border-right: 1px solid var(--buy-edge);
+    background: oklch(24% 0.017 244);
+    color: var(--buy-muted);
+}
+
+#hud #buy-menu [role="tab"][aria-selected="true"] {
+    border-color: var(--buy-edge);
+    background: oklch(33% 0.02 244);
+    color: var(--buy-accent);
+    font-weight: 700;
+}
+
+#hud #buy-menu .buy-panel {
+    padding: 16px 20px 20px;
+}
+
+#hud #buy-menu .buy-panel h3 {
+    margin: 0 0 10px;
+    font-size: 0.9rem;
+}
+
+#hud #buy-menu .buy-items {
+    display: grid;
+    gap: 5px;
+}
+
+#hud #buy-menu .buy-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    background: oklch(26% 0.017 244);
+}
+
+#hud #buy-menu .buy-item:disabled {
+    background: transparent;
+    color: var(--buy-muted);
+    cursor: default;
+}
+
+#hud #buy-menu .buy-price {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#hud #buy-menu .buy-empty {
+    margin: 10px 0;
+    color: var(--buy-muted);
+}
+
+@media (max-width: 560px) {
+    #hud #buy-menu .buy-header,
+    #hud #buy-menu .buy-panel {
+        padding-inline: 12px;
+    }
+
+    #hud #buy-menu .buy-header-actions {
+        gap: 8px;
+    }
+
+    #hud #buy-menu .buy-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #hud #buy-menu .buy-categories {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-right: 0;
+        border-bottom: 1px solid var(--buy-edge);
+    }
 }
 
 #hud #game-menu div[data-setting] > div.row > div {
@@ -177,43 +450,6 @@
 
 #hud #game-menu button {
     font-size: 1rem;
-}
-
-#hud #buy-menu p.disabled {
-    pointer-events: none;
-    text-decoration: line-through;
-    background-color: #7e6262;
-}
-
-#hud #buy-menu .title {
-    font-size: 22px;
-    text-align: center;
-}
-
-#hud #buy-menu h3 {
-    border-bottom: 2px solid #317000;
-    margin: 0;
-    padding: 12px 20px;
-}
-
-#hud #buy-menu .menu-grenades::after {
-    content: "";
-    clear: both;
-    display: table;
-}
-
-#hud #buy-menu .menu-grenades > p {
-    float: left;
-    padding: 0px 12px;
-}
-
-#hud #buy-menu a {
-    color: #43b4fd;
-    cursor: pointer;
-}
-
-#hud #buy-menu a:hover {
-    color: #c4646c;
 }
 
 #hud #scoreboard small {
@@ -245,6 +481,65 @@
     text-align: center;
 }
 
+#hud #scoreboard.deathmatch-scoreboard {
+    z-index: 1;
+    width: min(24rem, calc(100% - 1.5rem));
+    min-width: 0;
+    max-height: calc(100% - 1.5rem);
+    padding: 0.8rem 1rem;
+    border: 1px solid oklch(53% 0.025 151);
+    border-radius: 4px;
+    background: oklch(20% 0.016 151 / 0.96);
+    color: oklch(95% 0.02 142);
+    font-size: 0.82rem;
+}
+
+#hud #scoreboard.deathmatch-finished {
+    pointer-events: auto;
+}
+
+#hud .deathmatch-standings {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+#hud .deathmatch-standings caption {
+    padding-bottom: 0.5rem;
+    text-align: left;
+    font-weight: bold;
+}
+
+#hud .deathmatch-standings th,
+#hud .deathmatch-standings td {
+    padding: 0.35rem 0.5rem;
+    border-top: 1px solid oklch(46% 0.02 151 / 0.65);
+    text-align: right;
+}
+
+#hud .deathmatch-standings tr > :first-child {
+    width: 100%;
+    text-align: left;
+}
+
+#hud .deathmatch-standings tbody th {
+    font-weight: normal;
+}
+
+#hud .deathmatch-standings .player-local {
+    color: var(--color-me);
+    background: oklch(32% 0.045 151 / 0.6);
+}
+
+#hud #deathmatch-result {
+    margin: 0 0 0.6rem;
+    font-size: 1.05rem;
+    font-weight: bold;
+}
+
+#hud #deathmatch-back {
+    margin-top: 0.8rem;
+}
+
 #hud #scoreboard table.player-stats.team-my tbody tr {
     background-color: hsla(var(--color-me-hsl), .4);
 }
@@ -262,16 +557,17 @@
 }
 
 #hud #scoreboard .rounds-history {
-    height: 40px;
-    clear: both;
-    padding: 4px;
-    margin: 12px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 20px;
+    min-height: 40px;
+    padding: 12px 4px;
+    margin: 8px 10px;
 }
 
 #hud #scoreboard .rounds-history .round-number {
     width: 20px;
     height: 20px;
-    float: left;
     position: relative;
     margin: 0 2px;
     text-align: center;
@@ -313,6 +609,37 @@
 #hud #scoreboard .rounds-history .round-number span.round-win-other-team {
     top: 10px;
     border-top-width: 2px;
+}
+
+@media (max-width: 640px) {
+    #hud #scoreboard:not(.deathmatch-scoreboard) {
+        padding: 0.5rem;
+        font-size: 14px;
+    }
+    #hud #scoreboard .score-team {
+        display: grid;
+    }
+    #hud #scoreboard :is(.score-my, .score-opponent) {
+        display: flex;
+        align-items: baseline;
+        gap: 0.4rem;
+        width: auto;
+        padding: 0;
+        font-size: 1.4rem;
+    }
+    #hud #scoreboard :is(.score-my, .score-opponent) p {
+        margin: 0;
+    }
+    #hud #scoreboard .score-history {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+    #hud #scoreboard .rounds-cell {
+        order: -1;
+        width: 100%;
+    }
 }
 
 #hud #radar {
@@ -451,6 +778,70 @@
     padding: 2px 4px;
 }
 
+#hud #infection-role {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding: 0.3rem 0.65rem;
+}
+
+#hud #deathmatch-kills {
+    padding: 0.25rem;
+    color: oklch(95% 0.02 142);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#hud #deathmatch-respawn:not(:empty) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    background: oklch(20% 0.016 151 / 0.96);
+    color: oklch(95% 0.02 142);
+    font-size: 0.9rem;
+}
+
+#hud #rescue-objective,
+#hud #rescue-objective:not(.hidden) + #message-top:not(:empty) {
+    width: fit-content;
+    max-width: 24rem;
+    margin: 0.4rem auto 0;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid rgba(204, 225, 221, 0.28);
+    border-radius: 3px;
+    background: rgba(19, 30, 34, 0.92);
+    color: #f3f4ed;
+}
+
+#hud #rescue-objective .rescue-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: 0.75rem;
+    align-items: baseline;
+    font-size: 0.85rem;
+}
+
+#hud #rescue-progress {
+    color: #ffc76d;
+    font-variant-numeric: tabular-nums;
+}
+
+#hud #rescue-instructions:not(:empty) {
+    margin-top: 0.15rem;
+    color: #d1dcdb;
+    font-size: 0.66rem;
+    line-height: 1.35;
+}
+
+#hud #rescue-objective:not(.hidden) + #message-top:not(:empty) {
+    flex-grow: 0;
+    font-size: 0.85rem;
+    font-weight: bold;
+}
+
 #hud #message-top {
     flex-grow: 1;
     font-size: 130%;
@@ -543,5 +934,148 @@
 
 #hud .kill-feed span.team-opponent {
     color: var(--color-opponent);
+}
+
+#hud .zombie-alarm-active {
+    --alarm-ink: oklch(95% 0.014 169);
+    --alarm-muted: oklch(80% 0.028 198);
+    --alarm-panel: oklch(21% 0.025 213 / 0.94);
+    --alarm-line: oklch(65% 0.05 194 / 0.55);
+    color: var(--alarm-ink);
+}
+
+#hud #zombie-alarm-status {
+    --alarm-role: oklch(85% 0.09 163);
+    width: fit-content;
+    max-width: calc(100% - 0.8rem);
+    margin: 0.35rem auto 0;
+    padding: 0.58rem 0.75rem;
+    border: 1px solid var(--alarm-line);
+    border-radius: 4px;
+    background: var(--alarm-panel);
+    color: var(--alarm-ink);
+    text-align: left;
+    font: 0.78rem/1.3 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+#hud #zombie-alarm-status[data-role="Zombie"] {
+    --alarm-role: oklch(86% 0.1 88);
+}
+
+#hud #zombie-alarm-status[data-role="Carrier"],
+#hud #zombie-alarm-status.alarm-turning {
+    --alarm-role: oklch(79% 0.14 36);
+}
+
+#hud #zombie-alarm-status .alarm-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.55rem;
+    border-bottom: 1px solid var(--alarm-line);
+    padding-bottom: 0.34rem;
+    margin-bottom: 0.42rem;
+}
+
+#hud #zombie-alarm-status .alarm-header > strong:first-child {
+    font-size: 0.9rem;
+}
+
+#hud [data-alarm="role"] {
+    color: var(--alarm-role);
+    margin-left: auto;
+}
+
+#hud [data-alarm="variant"],
+#hud .alarm-reserves,
+#hud [data-alarm="hint"] {
+    color: var(--alarm-muted);
+}
+
+#hud .alarm-reserves strong {
+    color: var(--alarm-ink);
+}
+
+#hud [data-alarm="objective"]:not(:empty) {
+    margin-top: 0.3rem;
+    font-weight: 650;
+}
+
+#hud [data-alarm="delivery"]:not(:empty) {
+    margin-top: 0.16rem;
+    color: oklch(86% 0.11 83);
+    font-weight: 650;
+}
+
+#hud [data-alarm="status"]:not(:empty),
+#hud [data-alarm="ability"]:not(:empty),
+#hud [data-alarm="horde"]:not(:empty) {
+    margin-top: 0.28rem;
+    color: var(--alarm-role);
+    font-weight: 650;
+}
+
+#hud .alarm-feed {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    margin-top: 0.28rem;
+    color: var(--alarm-muted);
+}
+
+#hud .alarm-feed meter {
+    width: 4.5rem;
+    height: 0.65rem;
+}
+
+#hud .alarm-feed meter::-webkit-meter-bar {
+    border: 1px solid var(--alarm-line);
+    background: oklch(34% 0.028 217);
+}
+
+#hud .alarm-feed meter::-webkit-meter-optimum-value {
+    background: var(--alarm-role);
+}
+
+#hud .alarm-feed meter::-moz-meter-bar {
+    background: var(--alarm-role);
+}
+
+#hud .zombie-alarm-active :is(#message-top, #mode-spectate):not(:empty) {
+    width: fit-content;
+    flex-grow: 0;
+    margin: 0.4rem auto 0;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--alarm-line);
+    border-radius: 4px;
+    background: var(--alarm-panel);
+    color: var(--alarm-ink);
+    font-size: 0.82rem;
+    opacity: 1;
+}
+
+#hud .zombie-alarm-active #mode-spectate span {
+    font-size: inherit;
+}
+
+@media (max-width: 800px) {
+    #hud .zombie-alarm-active .left,
+    #hud .zombie-alarm-active .right {
+        min-width: 0;
+    }
+
+    #hud .zombie-alarm-active .middle {
+        min-width: min(56vw, 250px);
+    }
+
+    #hud .zombie-alarm-active #radar {
+        width: min(20vw, 130px);
+        height: min(20vw, 130px);
+    }
+
+    #hud .zombie-alarm-active .timer {
+        max-width: 100%;
+    }
 }
 

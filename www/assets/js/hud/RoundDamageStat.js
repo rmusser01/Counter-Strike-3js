@@ -1,5 +1,3 @@
-import {ColorNames} from "../Enums.js";
-
 export class RoundDamageStat {
     #element
 
@@ -7,7 +5,7 @@ export class RoundDamageStat {
         this.#element = element
     }
 
-    update(damage, enemyPlayers) {
+    update(damage, enemyPlayers, getPlayerLabel) {
         if (damage === null || !enemyPlayers.length) {
             this.#element.innerHTML = ''
             return
@@ -17,19 +15,19 @@ export class RoundDamageStat {
         enemyPlayers.forEach((player) => {
             id = player.getId()
             let data = {
-                name: ColorNames[player.getColorIndex()],
-                health: player.data.health,
+                name: getPlayerLabel(player.data),
+                health: Number(player.data.health),
                 damageDid: 0,
                 damageGot: 0,
             }
             if (damage.did[id]) {
                 count = damage.did[id].length
-                sum = damage.did[id].reduce((acc, val) => acc += val)
+                sum = damage.did[id].reduce((acc, val) => acc + Number(val), 0)
                 data.damageDid = `${sum} in ${count}`
             }
             if (damage.got[id]) {
                 count = damage.got[id].length
-                sum = damage.got[id].reduce((acc, val) => acc += val)
+                sum = damage.got[id].reduce((acc, val) => acc + Number(val), 0)
                 data.damageGot = `${sum} in ${count}`
             }
 
@@ -52,7 +50,7 @@ export class RoundDamageStat {
 
         this.#element.innerHTML = `<table>
             <tr>
-                <th>Enemy Name</th>
+                <th>Player</th>
                 <th>Harm did</th>
                 <th>Harm got</th>
             </tr>

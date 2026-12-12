@@ -1,0 +1,13 @@
+**
+!Dockerfile
+!cli/
+!cli/*.mjs
+!web/
+!web/*.mjs
+!web/package*.json
+!web/simulation/
+!web/simulation/**
+!www/
+!www/**
+www/coverage/
+www/resources/map/*.navmesh.json

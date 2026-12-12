@@ -1,11 +1,17 @@
 {
+    "name": "counter-strike-3js",
+    "version": "0.0.0",
+    "private": true,
+    "engines": {
+        "node": ">=22.12.0"
+    },
     "main": "main.js",
     "scripts": {
-        "dev": "electron --no-sandbox .",
-        "build": "electron-packager . build --platform=all --asar --executable-name=start_game --extra-resource=../www/ --out=build"
+        "dev": "electron .",
+        "build": "electron-packager . build --asar --executable-name=start_game --extra-resource=../www/ --out=build"
     },
     "devDependencies": {
-        "electron": "*",
-        "@electron/packager": "*"
+        "electron": "45.5.0",
+        "@electron/packager": "20.3.0"
     }
 }
