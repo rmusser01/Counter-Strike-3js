@@ -116,8 +116,8 @@ export function polygonGeometry(polygons) {
     return geometry
 }
 
-export function createLayoutScene(layout, alarm = false) {
-    if (alarm && !layout.polygons?.length) return createAlarmLayout(layout)
+export function createLayoutScene(layout, alarm = false, surfaces) {
+    if (alarm && !layout.polygons?.length) return createAlarmLayout(layout, surfaces)
     const scene = new THREE.Group()
     scene.name = layout.title
     const size = layout.size
@@ -126,7 +126,7 @@ export function createLayoutScene(layout, alarm = false) {
         // Boundary faces include the invisible sky and clip brushes in the Blender source.
         const boundary = new Set(layout.boundaryPolygons)
         const geometry = polygonGeometry(layout.polygons.filter((_,i) => !boundary.has(i)))
-        const material = alarm ? stadiumSurface(geometry) : new THREE.MeshStandardMaterial({color:0xb4a58a, roughness:0.99, side:THREE.DoubleSide})
+        const material = alarm ? stadiumSurface(geometry, surfaces) : new THREE.MeshStandardMaterial({color:0xb4a58a, roughness:0.99, side:THREE.DoubleSide})
         const mesh = new THREE.Mesh(geometry, material)
         mesh.receiveShadow = mesh.castShadow = true
         mesh.layers.enable(Utils.LAYER_WORLD)

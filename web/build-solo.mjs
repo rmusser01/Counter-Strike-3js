@@ -1,4 +1,4 @@
-import {readFile, writeFile} from 'node:fs/promises'
+import {readFile, readdir, writeFile} from 'node:fs/promises'
 import {posix} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {shop} from './simulation/Equipment.mjs'
@@ -13,7 +13,16 @@ const dependencies = [three, 'www/assets/js/Utils.js', 'www/assets/js/MapLayoutF
     'www/assets/js/AlarmEnvironment.js', 'www/assets/js/ZombieAlarmCharacters.js',
     'www/assets/js/WeaponModels.js', 'www/assets/js/Enums.js',
     'www/assets/js/LayoutScene.js', 'www/assets/js/ZombieAlarmView.js', 'www/assets/js/HostageRescueView.js',
-    'www/assets/js/ZombieAlarmFatigue.js', 'web/solo/AlarmModels.mjs', entry]
+    'www/assets/js/ZombieAlarmFatigue.js', 'www/assets/threejs/loaders/GLTFLoader.js',
+    'web/solo/AlarmArt.mjs', 'web/solo/AlarmModels.mjs', entry]
+
+export async function portableArt() {
+    const directory = new URL('web/solo/art/', root)
+    const files = (await readdir(directory)).filter(file => /\.(glb|jpg)$/.test(file)).sort()
+    const art = {}
+    for (const file of files) art[file] = (await readFile(new URL(file, directory))).toString('base64')
+    return art
+}
 
 // File URLs cannot fetch sibling ES modules. Embed the shipped sources at build time.
 function imports(source, file, resolve) {
@@ -59,7 +68,8 @@ export async function portableSwitchyard() {
     const workerSource = await portableWorker()
     const layouts = {}
     for (const map of ['switchyard','infirmary','relay','depot','default']) layouts[map] = JSON.parse(await read('www/resources/map/' + map + '.layout.json'))
-    const boot = `<script type="importmap">${JSON.stringify({imports: urls})}</script>
+    const boot = `<script type="application/json" id="alarm-art">${JSON.stringify(await portableArt())}</script>
+<script type="importmap">${JSON.stringify({imports: urls})}</script>
 <script type="module">
 try {
     const {launch} = await import('${entry}')

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {register} from 'node:module'
 import {test} from 'node:test'
+import {portableArt} from '../../web/build-solo.mjs'
 
 const lib = new URL('../../www/assets/threejs/', import.meta.url)
 register('data:text/javascript,' + encodeURIComponent(`
@@ -12,7 +13,15 @@ register('data:text/javascript,' + encodeURIComponent(`
 `))
 const THREE = await import('three')
 const {alarmBox, setAlarmVision} = await import('../../www/assets/js/AlarmEnvironment.js')
-const {alarmFigure, poseFigure, alarmHands} = await import('../../web/solo/AlarmModels.mjs')
+const {alarmFigure, poseFigure, alarmHands, releaseFigure} = await import('../../web/solo/AlarmModels.mjs')
+const {loadAlarmArt} = await import('../../web/solo/AlarmArt.mjs')
+const {ZombieAlarmView} = await import('../../www/assets/js/ZombieAlarmView.js')
+
+// Exercise the shipped GLBs with the real loader. Only bitmap decoding requires a browser.
+globalThis.self = globalThis
+globalThis.createImageBitmap = async blob => ({width:128,height:128,size:blob.size})
+const pack = await portableArt()
+const {models} = await loadAlarmArt(Object.fromEntries(Object.entries(pack).filter(([name]) => name.endsWith('.glb'))))
 
 test('textured cover keeps every authored face in its original position', async () => {
     for (const map of ['switchyard', 'infirmary', 'relay', 'depot']) {
@@ -31,7 +40,7 @@ test('textured cover keeps every authored face in its original position', async 
 
 test('equipment, death, conversion and a fresh round never show two sets of hands', () => {
     const camera = new THREE.PerspectiveCamera()
-    const view = alarmHands(camera)
+    const view = alarmHands(camera, null, null, models.arms)
     const hands = camera.getObjectByName('alarm-hands')
     const show = (state, kick = 0) => {
         view.update(state, kick, 0)
@@ -40,6 +49,7 @@ test('equipment, death, conversion and a fresh round never show two sets of hand
     assert.deepEqual(show(null), [])
     for (const gun of ['pistol','smg','shotgun','knife']) {
         assert.deepEqual(show({hp:100,gun}), [gun])
+        assert.ok(hands.getObjectByName(gun).getObjectByName('forearm').material.map)
     }
     assert.deepEqual(show({hp:0,gun:null}), [])
     const carrier = {hp:180,zombie:true,carrier:true}
@@ -54,14 +64,16 @@ test('equipment, death, conversion and a fresh round never show two sets of hand
 
 test('fatigue changes only the targeted vest and horde vision can be reversed', () => {
     const actor = {x:10,z:8,zombie:false}
-    const a = alarmFigure(actor), b = alarmFigure(actor)
+    const a = alarmFigure(actor, models), b = alarmFigure(actor, models)
     const vest = b.getObjectByName('jacket').material
     const tired = new THREE.MeshBasicMaterial({color:0xff8844})
-    poseFigure(a, actor, tired)
+    poseFigure(a, actor, tired, 0)
+    poseFigure(a, actor, tired, .08)
     assert.equal(a.getObjectByName('jacket').material, tired)
     assert.equal(b.getObjectByName('jacket').material, vest)
-    assert.notEqual(a.getObjectByName('leg1').rotation.x, 0)
-    poseFigure(a,actor,null)
+    assert.ok(a.userData.walk.time > 0)
+    assert.notDeepEqual(a.getObjectByName('UpperLeg_L').quaternion,b.getObjectByName('UpperLeg_L').quaternion)
+    poseFigure(a,actor,null,.12)
     assert.equal(a.getObjectByName('jacket').material, vest)
     const scene = new THREE.Scene()
     scene.fog = new THREE.Fog(0)
@@ -73,4 +85,30 @@ test('fatigue changes only the targeted vest and horde vision can be reversed', 
     setAlarmVision(scene,false)
     assert.equal(scene.fog.far, far)
     assert.ok(scene.fog.color.equals(color))
+})
+
+test('infected attacks and carrier materials are local to one skeleton', () => {
+    const actor = {zombie:true,shots:0,x:0,z:0}
+    const a = alarmFigure({...actor,carrier:true}, models), b = alarmFigure(actor, models)
+    poseFigure(a,actor,null,0)
+    poseFigure(a,{...actor,shots:1},null,.08)
+    assert.ok(a.userData.attack.isRunning())
+    assert.ok(!b.userData.attack.isRunning())
+    assert.notEqual(a.getObjectByName('Cube').material,b.getObjectByName('Cube').material)
+    releaseFigure(a)
+    releaseFigure(b)
+})
+
+test('imported furniture fits its collision box in both orientations', () => {
+    const field = new ZombieAlarmView(new THREE.Scene(), null, models)
+    for (const kind of ['cabinet','table']) for (const orientation of ['x','z']) {
+        const prop = {id:1,kind,orientation,width:125,height:170,depth:72,position:[40,0,60]}
+        field.update({},[],[],[prop])
+        const root = field.getRoot().getObjectByName('zombie-alarm-furniture-1')
+        const visual = root.getObjectByName('furniture-appearance')
+        assert.ok(visual.children[0].material.map)
+        const extent = new THREE.Box3().setFromObject(visual).getSize(new THREE.Vector3())
+        assert.ok(extent.distanceTo(new THREE.Vector3(125,170,72)) < 1)
+    }
+    field.dispose()
 })
