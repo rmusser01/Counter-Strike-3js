@@ -56,7 +56,10 @@ export class ZombieAlarmView {
             : new THREE.MeshBasicMaterial({color, toneMapped: false}),
     ]))
 
-    constructor(scene, wear = null) {
+    #models
+
+    constructor(scene, wear = null, models = {}) {
+        this.#models = models
         for (const material of Object.values(this.#materials)) {
             if (material.isMeshStandardMaterial) material.map = wear
         }
@@ -167,6 +170,15 @@ export class ZombieAlarmView {
         }
     }
 
+    // Fit the visible model only. The authoritative box stays on the world layer.
+    #fit(parent, name, width, height, depth, x = 0, y = 0) {
+        const mesh = this.#models[name].scene.children[0].clone()
+        const {min, max} = mesh.geometry.boundingBox
+        mesh.scale.set(width/(max.x-min.x), height/(max.y-min.y), depth/(max.z-min.z))
+        mesh.position.set(x-(max.x+min.x)*mesh.scale.x/2, y-min.y*mesh.scale.y, -(max.z+min.z)*mesh.scale.z/2)
+        parent.add(mesh)
+    }
+
     #createFurniture({id, kind, orientation, width, depth, height}) {
         const root = new THREE.Group()
         root.name = `zombie-alarm-furniture-${id}`
@@ -182,7 +194,13 @@ export class ZombieAlarmView {
             [x * w, y * height, z * d],
         )
 
-        if (kind === 'cabinet') {
+        if (kind === 'cabinet' && this.#models.metal_locker) {
+            for (const side of [-1,1]) this.#fit(appearance, 'metal_locker', w/2, height, d, side*w/4)
+            part('power', .1, .018, .016, .35, .82, .495)
+        } else if (kind === 'table' && this.#models.metal_desk) {
+            this.#fit(appearance, 'metal_desk', w, height, d)
+            part('power', .11, .02, .012, -.34, .95, .5)
+        } else if (kind === 'cabinet') {
             part('furnitureMetal', 1, 0.92, 0.88, 0, 0.54, -0.06)
             part('hardware', 0.95, 0.09, 1, 0, 0.045, 0)
             for (const side of [-1, 1]) {
@@ -269,6 +287,21 @@ export class ZombieAlarmView {
         const beaconSize = kind === 'payload' ? [14, 23, 14] : supply ? [7, 10, 7] : [11, 19, 11]
         const beacon = shape(root, this.#beacon, accent, beaconSize, [0, kind === 'payload' ? 105 : supply ? 76 : 151, 0])
         beacon.name = 'alarm-prop-beacon'
+
+        const prop = {
+            power:['fuse_box', 62, 102, 38, 12],
+            radio:['desk_radio', 60, 70, 32, 54],
+            payload:['toolbox_red', 67, 46, 45, 0],
+            ammo:['military_ammo_box', 65, 37, 43, 0],
+            medkit:['medkit', 58, 46, 32, 0],
+        }[kind]
+        if (prop && this.#models[prop[0]]) {
+            const [name,w,h,d,y] = prop
+            if (y) box('housing', w+4, y, d+4, 0, y/2, 0)
+            this.#fit(root, name, w,h,d, 0,y)
+            if (kind === 'payload') box('payload', w+1, 5, d+1, 0, 8, 0)
+            return root
+        }
 
         switch (kind) {
             case 'power':

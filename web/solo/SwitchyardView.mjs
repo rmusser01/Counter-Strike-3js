@@ -4,7 +4,8 @@ import {lightAlarmScene, setAlarmVision, wearMap} from '../../www/assets/js/Alar
 import {fatigueColors, fatigueLevel} from '../../www/assets/js/ZombieAlarmFatigue.js'
 import {ZombieAlarmView} from '../../www/assets/js/ZombieAlarmView.js'
 import {HostageRescueView} from '../../www/assets/js/HostageRescueView.js'
-import {alarmFigure, poseFigure, alarmHands} from './AlarmModels.mjs'
+import {loadAlarmArt} from './AlarmArt.mjs'
+import {alarmFigure, poseFigure, alarmHands, releaseFigure} from './AlarmModels.mjs'
 
 const byId = id => document.getElementById(id)
 const palette = new Map()
@@ -80,13 +81,14 @@ export async function launch(layouts, createWorkerURL, shop) {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0xa4bdc0)
     scene.fog = new THREE.Fog(0xa4bdc0, 2600, 6100)
-    scene.add(createLayoutScene(layout, alarm))
+    const art = alarm ? await loadAlarmArt(JSON.parse(byId('alarm-art').textContent)) : null
+    scene.add(createLayoutScene(layout, alarm, art?.surfaces))
     if (alarm) lightAlarmScene(scene)
     const camera = new THREE.PerspectiveCamera(72, 1, 2, 12000)
     camera.rotation.order = 'YXZ'
     scene.add(camera)
     const finish = alarm ? wearMap() : null
-    const hands = alarm ? alarmHands(camera, finish, wearMap(true)) : null
+    const hands = alarm ? alarmHands(camera, finish, wearMap(true), art.models.arms) : null
     const gun = new THREE.Group()
     if (!alarm) {
         box(gun, 0x30383a, 0, 0, -6, 7, 8, 24)
@@ -97,7 +99,7 @@ export async function launch(layouts, createWorkerURL, shop) {
         camera.add(gun)
     }
 
-    const field = new ZombieAlarmView(scene, finish)
+    const field = new ZombieAlarmView(scene, finish, art?.models)
     let hostages
     if (gameMode === 'hostage') {
         const [x,z,width,depth] = layout.buyZones.defenders
@@ -189,6 +191,7 @@ export async function launch(layouts, createWorkerURL, shop) {
         }
         for (const [id, model] of figures) {
             if (!frame.players[id]) {
+                if (alarm) releaseFigure(model)
                 scene.remove(model)
                 figures.delete(id)
             }
@@ -197,8 +200,9 @@ export async function launch(layouts, createWorkerURL, shop) {
             if (actor.id === playerId) continue
             let model = figures.get(actor.id)
             if (!model || model.userData.zombie !== actor.zombie || alarm && model.userData.carrier !== !!actor.carrier) {
+                if (model && alarm) releaseFigure(model)
                 if (model) scene.remove(model)
-                model = alarm ? alarmFigure(actor) : practiceFigure()
+                model = alarm ? alarmFigure(actor, art.models) : practiceFigure()
                 if (!actor.zombie) {
                     const mark = new THREE.Mesh(spotGeometry, spotMaterial)
                     mark.name = 'horde-spot'
@@ -211,7 +215,7 @@ export async function launch(layouts, createWorkerURL, shop) {
                 figures.set(actor.id, model)
             }
             const level = hunting && actor.hp > 0 && !actor.zombie ? fatigueLevel(actor.stamina) : null
-            if (alarm) poseFigure(model, actor, glow[level])
+            if (alarm) poseFigure(model, actor, glow[level], frame.elapsed)
             model.position.set(actor.x, (actor.y ?? 0)+(actor.air ?? 0), -actor.z)
             model.scale.y = actor.crouch ? .7 : 1
             model.rotation.y = -actor.yaw
@@ -488,7 +492,10 @@ export async function launch(layouts, createWorkerURL, shop) {
         transport.close()
         field.dispose()
         hands?.dispose()
-        if (alarm) scene.background.dispose()
+        if (alarm) {
+            for (const model of figures.values()) releaseFigure(model)
+            scene.background.dispose()
+        }
         renderer.setAnimationLoop(null)
         renderer.dispose()
     }, {once:true})

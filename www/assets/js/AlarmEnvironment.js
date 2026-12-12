@@ -38,7 +38,7 @@ export function wearMap(blood = false) {
 }
 
 // Offline stadium faces have no UVs. Project onto the dominant plane per triangle.
-export function stadiumSurface(geometry) {
+export function stadiumSurface(geometry, surfaces) {
     const {position, normal} = geometry.attributes
     const uv = new THREE.BufferAttribute(new Float32Array(position.count*2), 2)
     for (let i = 0; i < position.count; i++) {
@@ -48,7 +48,7 @@ export function stadiumSurface(geometry) {
         uv.setXY(i, (alongZ ? z : x)/560, (horizontal ? z : y)/420)
     }
     geometry.setAttribute('uv', uv)
-    return new THREE.MeshLambertMaterial({map:wallTile('concrete', false), side:THREE.DoubleSide})
+    return new THREE.MeshLambertMaterial({map:wallTile('concrete', false, surfaces), side:THREE.DoubleSide})
 }
 
 function rect(ctx, color, ...bounds) {
@@ -127,11 +127,11 @@ export function lightAlarmScene(scene) {
     scene.environmentIntensity = .18
     scene.traverse(object => {
         if (object.isDirectionalLight) {
-            object.color.setHex(0xffc181)
-            object.intensity = 1.9
+            object.color.setHex(object.parent?.name === 'Mercy Infirmary' ? 0xe0faff : 0xffcd91)
+            object.intensity = 2.2
         } else if (object.isHemisphereLight || object.isAmbientLight) {
             object.color.setHex(0xb5cff9)
-            object.intensity = 1.55
+            object.intensity = 1.72
         }
     })
 }
@@ -142,14 +142,51 @@ export function setAlarmVision(scene, infected) {
     scene.backgroundIntensity = infected ? .76 : 1
 }
 
-function wallTile(style, clinic) {
+function wallTile(style, clinic, surfaces) {
     const ctx = canvas(256, 192)
     const rng = noise(31)
     const concrete = style === 'wall' || style === 'concrete'
     const crate = style === 'crate'
     const body = {wall:'#a69983', concrete:'#b0a491', rust:'#a65036', teal:'#647977', navy:'#485564', crate:'#a2764a'}
     rect(ctx, body[style], 0, 0, 256, 192)
-    if (clinic || concrete) {
+    if (surfaces) {
+        // Modulate the photographs with the map paint before baking trim and dirt.
+        const brick = style === 'wall' || (!clinic && style === 'teal')
+        const panel = clinic ? surfaces.tile : surfaces.metal
+        const source = crate ? surfaces.timber : brick ? surfaces.brick : concrete ? surfaces.cement : panel
+        ctx.save()
+        if (source === surfaces.metal) {
+            ctx.translate(256,0)
+            ctx.rotate(Math.PI/2)
+            ctx.scale(.75,4/3)
+        }
+        const rows = brick || source === surfaces.metal ? 2 : 1
+        ctx.globalAlpha = .82
+        for (let y=0; y<rows; y++) for (let x=0; x<rows; x++) {
+            ctx.drawImage(source, x*256/rows, y*192/rows, 256/rows, 192/rows)
+        }
+        ctx.restore()
+        ctx.globalCompositeOperation = 'multiply'
+        rect(ctx, body[style] + (brick || concrete ? '55' : 'be'), 0,0,256,192)
+        ctx.globalCompositeOperation = 'source-over'
+        if (clinic && !crate) {
+            rect(ctx, '#d8e1ca80', 0,0,256,105)
+            rect(ctx, '#173d3bcc', 0,105,256,6)
+            rect(ctx, '#245b5577', 0,111,256,81)
+        } else if (brick || concrete) {
+            rect(ctx, '#46372880', 0,126,256,66)
+            rect(ctx, '#2d262696', 0,122,256,4)
+        } else if (crate) {
+            ctx.save()
+            ctx.rotate(.64)
+            ctx.drawImage(surfaces.timber, 0,-10,320,20)
+            ctx.restore()
+        } else {
+            ctx.globalCompositeOperation = 'multiply'
+            ctx.drawImage(surfaces.paint, 0,0,256,192)
+            ctx.globalCompositeOperation = 'source-over'
+        }
+    } else if (clinic || concrete) {
         const h = clinic ? 24 : 16
         for (let y = 0; y < 192; y += h) {
             for (let x = clinic || y % 32 ? 0 : -32; x < 256; x += clinic ? 32 : 64) {
@@ -205,7 +242,11 @@ function wallTile(style, clinic) {
     grime.addColorStop(.65, '#16192300')
     grime.addColorStop(1, '#11101cd9')
     rect(ctx, grime, 0, 0, 256, 192)
-    grain(ctx, rng, .23)
+    if (surfaces && !crate) {
+        glow(ctx,128,26,104,clinic ? '#b2ffff40' : '#ffc37d50')
+        rect(ctx, '#1113168c', 0,172,256,9)
+    }
+    grain(ctx, rng, surfaces ? .08 : .23)
     return texture(ctx)
 }
 
@@ -294,12 +335,19 @@ function streetLights(root, layout, clinic) {
     root.add(new THREE.Mesh(mergeGeometries(cables), steel))
 }
 
-function pavement(layout, clinic, boards) {
+function pavement(layout, clinic, boards, surfaces) {
     const size = layout.size, ctx = canvas(1536)
     const rng = noise(99)
     ctx.save()
     ctx.scale(ctx.canvas.width / size, ctx.canvas.height / size)
     rect(ctx, clinic ? '#737d80' : '#574f4a', 0, 0, size, size)
+    if (surfaces) {
+        const tile = clinic ? surfaces.stone : surfaces.street
+        const span = clinic ? 264 : 356
+        ctx.globalAlpha = clinic ? .62 : .48
+        for (let y=0; y<size; y+=span) for (let x=0; x<size; x+=span) ctx.drawImage(tile,x,y,span,span)
+        ctx.globalAlpha = 1
+    }
     const pitch = clinic ? 132 : 356
     for (let y = 0; y < size; y += pitch) for (let x = 0; x < size; x += pitch) {
         rect(ctx, rng() < .5 ? '#ffffff0c' : '#1111160f', x, y, pitch, pitch)
@@ -342,25 +390,25 @@ function pavement(layout, clinic, boards) {
         glow(ctx, x, size-z+(reverse ? -1 : 1)*100, w, clinic ? '#a2ebff88' : '#ff9a437f')
     }
     ctx.restore()
-    grain(ctx, rng, .22)
+    grain(ctx, rng, surfaces ? .09 : .22)
     return texture(ctx)
 }
 
-export function createAlarmLayout(layout) {
+export function createAlarmLayout(layout, surfaces) {
     const root = new THREE.Group()
     root.name = layout.title
     const clinic = layout.title === 'Mercy Infirmary'
     const boards = Object.hasOwn(signs, layout.title) ? signs[layout.title] : []
     const half = layout.size/2
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(layout.size, layout.size),
-        new THREE.MeshBasicMaterial({map:pavement(layout, clinic, boards), toneMapped:false}))
+        new THREE.MeshBasicMaterial({map:pavement(layout, clinic, boards, surfaces), toneMapped:false}))
     floor.rotation.x = -Math.PI/2
     floor.position.set(half, 0, -half)
     floor.layers.enable(Utils.LAYER_WORLD)
     root.add(floor)
     for (const style of new Set(layout.boxes.map(b => b[6]))) {
         const parts = layout.boxes.filter(b => b[6] === style).map(alarmBox)
-        const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({map:wallTile(style, clinic)}))
+        const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({map:wallTile(style, clinic, surfaces)}))
         mesh.layers.enable(Utils.LAYER_WORLD)
         root.add(mesh)
     }
